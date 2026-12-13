@@ -2,7 +2,7 @@
 
 Handwritten NumPy optimization algorithms from DSC 123A / MATH 173A, with small examples and an executed MNIST notebook. The package separates reusable algorithms from experiment configuration. [Course coverage](docs/course_coverage.md) identifies refactored homework code and newly implemented lecture methods.
 
-Reusable modules live directly in [`gradient_descent_convex/`](gradient_descent_convex/); imports continue to use `gradient_descent_convex`.
+Python modules live directly in [`src/`](src/). Installing the project maps this folder to the `gradient_descent_convex` package, so existing imports remain valid.
 
 ## Install and run
 

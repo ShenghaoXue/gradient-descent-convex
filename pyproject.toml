@@ -13,7 +13,6 @@ dependencies = ["numpy>=1.24"]
 [project.optional-dependencies]
 notebooks = ["matplotlib>=3.7", "jupyter>=1.0", "nbclient>=0.8", "nbformat>=5.9", "ipykernel>=6.0"]
 
-[tool.setuptools.packages.find]
-where = ["."]
-include = ["gradient_descent_convex", "gradient_descent_convex.*"]
-namespaces = false
+[tool.setuptools]
+packages = ["gradient_descent_convex"]
+package-dir = {"gradient_descent_convex" = "src"}
