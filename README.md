@@ -26,6 +26,48 @@ result = GradientDescent(step_size=0.2, max_iter=1000).minimize(
 print(result.x, result.status, result.fun)  # approximately [1, 0.25]
 ```
 
+## Requirements and reproducibility
+
+[`pyproject.toml`](pyproject.toml) declares all direct Python dependencies. Install
+`.[notebooks]` as above to run the package, all examples (including `--plot`), and
+the MNIST notebook. Installing only `.` provides the package and examples without
+plots. Pip resolves and installs the supporting dependencies automatically.
+
+| Requirement | Used for |
+| --- | --- |
+| Python >=3.10 | Interpreter and standard-library data loading |
+| NumPy >=1.24 | Arrays, numerical algorithms, and CSV input |
+| Matplotlib >=3.7 | Notebook figures and example `--plot` outputs |
+| IPython >=8.0 | Notebook Markdown/table display |
+| ipykernel >=6.0 | Python notebook kernel |
+| notebook >=7.0 | `jupyter notebook` interface |
+| nbconvert >=7.0 | Command-line notebook execution |
+| nbclient >=0.8, nbformat >=5.9 | Notebook execution and file-format support |
+| setuptools >=68 | Build backend; pip installs it in its isolated build environment |
+
+Pandas, SciPy, scikit-learn, and PyTorch are not required. CSV files use
+`numpy.loadtxt`; MNIST downloads and gzip/IDX parsing use the Python standard
+library. The MNIST mirror's host does not require installing PyTorch.
+
+Reproducing the experiments also requires their inputs:
+
+- The notebook downloads checksum-verified MNIST files on its first run, which
+  requires internet access and valid HTTPS certificates. For offline runs, supply
+  the four cached IDX `.gz` archives or the paired MNIST CSVs described in
+  [data documentation](docs/data.md).
+- The ellipse and 2D SVM examples run with seeded synthetic data by default.
+  Matching their original course results requires the original CSVs via `--data`;
+  those files are not distributed here.
+- Use `MNIST_PROFILE=homework` for the original long iteration budgets. The
+  notebook displays new results; recreating the historical JSON export and its
+  source-output assertions requires the archived exporter linked in
+  [homework reproduction](docs/homework_reproduction.md).
+
+These dependency ranges are not an environment lock. Exact package versions,
+Python, platform, and NumPy/BLAS can affect floating-point results and timings.
+The [validation report](docs/validation.md) records the original tested versions;
+installing the current requirements does not guarantee byte-identical outputs.
+
 ## Algorithms
 
 | Algorithm | API | Typical problem |
