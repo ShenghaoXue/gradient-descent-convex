@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Course datasets, caches and experiment trajectories
+/data/
+/results/
+*.csv
+*.idx*
+*.gz
+*.npz
+*.npy
+.DS_Store
