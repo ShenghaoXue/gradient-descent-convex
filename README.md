@@ -46,13 +46,16 @@ Smooth methods use `minimize(fun, grad, x0)`; Newton also takes `hess=`, and pro
 
 The [executed MNIST notebook](notebooks/mnist_optimization.ipynb) covers 0/1 and 4/9 logistic regression, the homework optimizer comparison, regularized Newton and nonlinear CG, ball constraints, ridge least squares with both linear-CG variants, and a nonsmooth SVM extension.
 
-Download the official train/test IDX data and verify their published checksums:
+Open the notebook from the repository root and run its cells. It downloads the official train/test IDX data automatically and verifies their published checksums:
 
 ```bash
-python scripts/download_mnist.py --help
-python scripts/download_mnist.py --data-dir data/mnist
-python scripts/execute_notebook.py --profile quick --data-dir data/mnist
 jupyter notebook notebooks/mnist_optimization.ipynb
+```
+
+To execute all cells and save fresh outputs from the command line, use the activated environment:
+
+```bash
+python -m nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 notebooks/mnist_optimization.ipynb
 ```
 
 Alternatively, set `MNIST_DATA_DIR` to a directory containing the existing headerless `mnist_train.csv` and `mnist_test.csv`. The notebook preserves the official split, selects the first 500 examples of each digit independently within each split, normalizes pixels, and uses column-major image vectors with matching weight displays. See [data documentation](docs/data.md).

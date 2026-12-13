@@ -39,8 +39,14 @@ References are the completed local HW4 Q4, HW5 Coding and HW6 Coding notebooks;
 their original files are preserved outside this repository. This rerun turns
 their saved reference outputs into independently checked release evidence.
 
-Reproduce from the repository root:
+To run the same baseline and comparison budgets in the notebook, launch it from
+the repository root and run all cells:
 
 ```sh
-MNIST_DATA_DIR=data/mnist python scripts/reproduce_homework.py
+MNIST_PROFILE=homework jupyter notebook notebooks/mnist_optimization.ipynb
 ```
+
+The notebook displays new measurements; it does not regenerate the historical
+JSON export or run the original source-output assertions. The
+[original export script](https://github.com/ShenghaoXue/gradient-descent-convex/blob/ffdf5af7263916375093853c902a1fa26f5e00c9/scripts/reproduce_homework.py)
+remains available in Git history.

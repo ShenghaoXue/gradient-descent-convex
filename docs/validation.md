@@ -72,15 +72,16 @@ CSVs are unavailable. Their optional `--data` arguments reproduce these checks.
 
 ## Re-run
 
-From the repository root after installation:
+From the repository root with the installed virtual environment activated:
 
 ```sh
-python scripts/download_mnist.py --data-dir data/mnist
-python scripts/execute_notebook.py --profile quick --data-dir data/mnist
-python scripts/reproduce_homework.py --data-dir data/mnist
+python -m nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 notebooks/mnist_optimization.ipynb
 ```
 
-The execution script saves fresh outputs to the notebook and explicitly uses
-the caller's Python interpreter. `--profile homework` selects the full budgets;
-the reproduction script separately records the original homework comparisons.
+The notebook downloads and verifies missing MNIST data automatically. This
+command saves fresh notebook outputs. Prefix it with `MNIST_PROFILE=homework`
+to select the full budgets. It displays new measurements without regenerating
+the historical JSON export or repeating the original source-output assertions;
+the [original export script](https://github.com/ShenghaoXue/gradient-descent-convex/blob/ffdf5af7263916375093853c902a1fa26f5e00c9/scripts/reproduce_homework.py)
+is preserved in Git history.
 Runtime varies with hardware, NumPy/BLAS versions, threading, and diagnostics.

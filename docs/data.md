@@ -1,10 +1,11 @@
 # MNIST data and reproducibility
 
 The package keeps the published MNIST training and test partitions separate.
-No data files are committed. Run from the repository root:
+No data files are committed. The notebook downloads and verifies missing data
+automatically. To download separately, run from the repository root after installation:
 
 ```sh
-python scripts/download_mnist.py --data-dir data/mnist
+python -c "from gradient_descent_convex import download_mnist; download_mnist('data/mnist')"
 ```
 
 The downloader retrieves the published MNIST IDX gzip files from the
@@ -59,15 +60,16 @@ with no intercept. All practical parameters are stated in the notebook and
 chosen independently of held-out test error. The seed controls display-image
 sampling; the first-per-digit selection and optimization are deterministic.
 
-Run the full release reproduction independently of the notebook:
+To run the notebook with the full homework budgets, launch it from the repository root:
 
 ```sh
-MNIST_DATA_DIR=data/mnist python scripts/reproduce_homework.py
+MNIST_PROFILE=homework jupyter notebook notebooks/mnist_optimization.ipynb
 ```
 
-It saves compact scalar histories, exact parameters, evaluation counts, timings,
-versions and comparisons with saved source metrics in
-`docs/homework_results.json`. Timing includes solver work and its recorded
+Run all cells to display the measurements. The notebook does not overwrite the
+historical [homework_results.json](homework_results.json) or repeat its automated
+source-output comparisons. The [original export script](https://github.com/ShenghaoXue/gradient-descent-convex/blob/ffdf5af7263916375093853c902a1fa26f5e00c9/scripts/reproduce_homework.py)
+is preserved in Git history. Timing includes solver work and its recorded
 statistics, but excludes data loading and final classification reports. The
 notebook also distinguishes its regularized logistic, constrained logistic,
 ridge least-squares and hinge-SVM extensions from the original logistic task.

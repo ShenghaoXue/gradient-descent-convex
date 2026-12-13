@@ -138,7 +138,7 @@ def load_mnist(directory="data/mnist", *, download=False):
             if not path.exists():
                 path = path.with_suffix("")
             if not path.exists():
-                raise FileNotFoundError(f"Missing MNIST files in {directory}; run scripts/download_mnist.py")
+                raise FileNotFoundError(f"Missing MNIST files in {directory}; call load_mnist(directory, download=True)")
             if path.name in MNIST_RESOURCES and _md5(path) != MNIST_RESOURCES[path.name]:
                 raise ValueError(f"Checksum mismatch in {path}")
             paths.append(path)
