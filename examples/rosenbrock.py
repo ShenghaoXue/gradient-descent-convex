@@ -1,4 +1,4 @@
-"""Nonconvex HW3/HW5 Rosenbrock problem, with the course's coefficient 200."""
+"""Nonconvex Rosenbrock problem with coefficient 200."""
 import argparse
 import json
 from pathlib import Path

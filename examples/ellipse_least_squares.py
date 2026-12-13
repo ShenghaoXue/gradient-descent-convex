@@ -1,7 +1,7 @@
-"""HW2 ellipse fitting; use --data for the original two-column CSV.
+"""Least-squares ellipse fitting; use --data for a two-column CSV.
 
 Without --data, generate a seeded noisy ellipse rather than redistributing the
-course dataset. The HW2 objective is the unnormalized sum of squared residuals.
+reference dataset. The objective is the unnormalized sum of squared residuals.
 """
 import argparse
 import json
@@ -28,7 +28,7 @@ def main():
         raise ValueError("ellipse data must contain two columns: x,y")
     design = points**2
     objective = LeastSquares(design, np.ones(len(points)))
-    # LeastSquares uses a mean half loss; multiply by 2N to preserve HW2 exactly.
+    # LeastSquares uses a mean half loss; multiply by 2N to obtain a sum of squares.
     fun = lambda w: 2 * len(points) * objective.fun(w)
     grad = lambda w: 2 * len(points) * objective.grad(w)
     eta = 1 / (2 * np.linalg.norm(design.T @ design, 2))
@@ -46,7 +46,7 @@ def main():
         theta = np.linspace(0, 2*np.pi, 400)
         if np.all(result.x > 0):
             ax.plot(np.cos(theta)/np.sqrt(result.x[0]), np.sin(theta)/np.sqrt(result.x[1]), label="Least-squares ellipse")
-        ax.set(xlabel="x", ylabel="y", title="HW2 ellipse equation: a₁x² + a₂y² ≈ 1", aspect="equal")
+        ax.set(xlabel="x", ylabel="y", title="Ellipse equation: a₁x² + a₂y² ≈ 1", aspect="equal")
         ax.legend()
         fig.tight_layout()
         args.plot.parent.mkdir(parents=True, exist_ok=True)

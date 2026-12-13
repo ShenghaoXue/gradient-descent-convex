@@ -1,4 +1,4 @@
-"""Course steepest-descent directions in l2, l1, and linf geometry."""
+"""Steepest-descent directions in l2, l1, and linf geometry."""
 from dataclasses import dataclass, field
 import numpy as np
 from .validation import configuration, initial_point, Run, norm, NonFiniteError, select_step

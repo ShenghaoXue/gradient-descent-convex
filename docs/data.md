@@ -32,7 +32,7 @@ row-major 28-by-28 order; label files contain one unsigned digit byte per image.
 No archive extraction or external data package is needed. During release validation,
 all four downloads passed these checksums, and every image and label in the
 60,000-row training and 10,000-row test IDX files exactly matched the local
-homework CSVs.
+reference CSVs.
 
 Alternatively set `MNIST_DATA_DIR` to a directory containing both
 `mnist_train.csv` and `mnist_test.csv`. Each is headerless, with an integer label
@@ -46,30 +46,30 @@ Both formats produce exactly the same features.
 digit from each split, groups the negative class first, and preserves original
 zero-based file indices. The 0/1 mapping is `0 -> -1, 1 -> +1`; the 4/9 mapping
 is `4 -> -1, 9 -> +1`. Pixel features are divided by 255 and concatenate image
-columns, matching the completed HW4/HW5 notebooks. Use `feature_image(w)` to
+columns to define the feature order. Use `feature_image(w)` to
 invert that ordering for weight and coordinate-count displays. The loader
 rejects insufficient class counts. It never merges, reshuffles, or repartitions
 the official files. Classification uses `sign(X @ w)`; a zero score is 0 and
 counts as an error against either binary label.
 
 The notebook defaults to `MNIST_PROFILE=quick`, with 500 examples per class per
-split but smaller iteration budgets. The `homework` profile preserves the
+split but smaller iteration budgets. The `full` profile uses the
 100,000 fixed-GD and 10,000 comparison budgets. Quick output is a demonstration,
-not a claim to reproduce the full homework budgets. All weights begin at zero,
+not a claim to reproduce the full benchmark budgets. All weights begin at zero,
 with no intercept. All practical parameters are stated in the notebook and
 chosen independently of held-out test error. The seed controls display-image
 sampling; the first-per-digit selection and optimization are deterministic.
 
-To run the notebook with the full homework budgets, launch it from the repository root:
+To run the notebook with the full benchmark budgets, launch it from the repository root:
 
 ```sh
-MNIST_PROFILE=homework jupyter notebook notebooks/mnist_optimization.ipynb
+MNIST_PROFILE=full jupyter notebook notebooks/mnist_optimization.ipynb
 ```
 
 Run all cells to display the measurements. The notebook does not overwrite the
-historical [homework_results.json](homework_results.json) or repeat its automated
-source-output comparisons. The [original export script](https://github.com/ShenghaoXue/gradient-descent-convex/blob/ffdf5af7263916375093853c902a1fa26f5e00c9/scripts/reproduce_homework.py)
-is preserved in Git history. Timing includes solver work and its recorded
+historical [benchmark_results.json](benchmark_results.json) or repeat its automated
+reference-output comparisons. The [archived export tools](https://github.com/ShenghaoXue/gradient-descent-convex/tree/ffdf5af7263916375093853c902a1fa26f5e00c9/scripts)
+are preserved in Git history. Timing includes solver work and its recorded
 statistics, but excludes data loading and final classification reports. The
 notebook also distinguishes its regularized logistic, constrained logistic,
 ridge least-squares and hinge-SVM extensions from the original logistic task.

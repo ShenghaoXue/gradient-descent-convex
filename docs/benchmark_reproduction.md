@@ -1,7 +1,7 @@
-# Full-budget homework reproduction
+# Full-budget benchmark reproduction
 
 Executed on December 12, 2026 from a clean process using the package solvers,
-the original local MNIST CSVs, and the first 500 images per digit independently
+the local reference MNIST CSVs, and the first 500 images per digit independently
 from each official split. The 0/1 and 4/9 tasks each have 1,000 training and
 1,000 test examples, 784 column-vectorized normalized pixels and no intercept.
 All runs start at zero. No test error was used to choose parameters.
@@ -23,11 +23,11 @@ diagnostics; it excludes loading and final reporting. Timings are hardware depen
 
 All runs completed their requested budget and report `max_iter`, not convergence.
 Final gradient norms, full parameters, evaluation counts and compact scalar
-histories are recorded in [homework_results.json](homework_results.json).
+histories are recorded in [benchmark_results.json](benchmark_results.json).
 
-Every available saved source loss and classification error matched at its
+Every available saved reference loss and classification error matched at its
 displayed precision (loss tolerance 5e-6; error tolerance 1e-12). The stable
-`logaddexp`/sigmoid implementation reproduces HW6’s printed values without its
+`logaddexp`/sigmoid implementation matches the saved values while avoiding
 overflow-prone exponential expressions. No material differences were found.
 
 The l1 run chose feature 427 for all 10,000 updates: with column-major feature
@@ -35,18 +35,18 @@ order this is image row 7, column 15 (zero based), matching the saved heatmap.
 The 4/9 smoothness bound is 20.124556551, so momentum step size is
 0.049690535911, with beta 0.9.
 
-References are the completed local HW4 Q4, HW5 Coding and HW6 Coding notebooks;
-their original files are preserved outside this repository. This rerun turns
-their saved reference outputs into independently checked release evidence.
+Reference outputs were retained from earlier local experiment notebooks.
+This rerun independently checked those measurements using the reusable package
+solvers.
 
 To run the same baseline and comparison budgets in the notebook, launch it from
 the repository root and run all cells:
 
 ```sh
-MNIST_PROFILE=homework jupyter notebook notebooks/mnist_optimization.ipynb
+MNIST_PROFILE=full jupyter notebook notebooks/mnist_optimization.ipynb
 ```
 
 The notebook displays new measurements; it does not regenerate the historical
-JSON export or run the original source-output assertions. The
-[original export script](https://github.com/ShenghaoXue/gradient-descent-convex/blob/ffdf5af7263916375093853c902a1fa26f5e00c9/scripts/reproduce_homework.py)
-remains available in Git history.
+JSON export or run the original reference-output assertions. The
+[archived export tools](https://github.com/ShenghaoXue/gradient-descent-convex/tree/ffdf5af7263916375093853c902a1fa26f5e00c9/scripts)
+remain available in Git history.

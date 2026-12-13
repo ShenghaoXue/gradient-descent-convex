@@ -97,7 +97,7 @@ class LogisticRegression:
 
 
 class HingeSVM:
-    """0.5 ||w||² + penalty * sum(max(0,1-y Xw)), matching HW7.
+    """L2-regularized hinge objective: 0.5 ||w||² + penalty * sum(max(0,1-y Xw)).
 
     reduction='mean' divides the hinge term by N and changes the objective.
     At margin exactly 1, the inactive branch (zero hinge subgradient) is chosen.

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "gradient-descent-convex"
 version = "0.1.0"
-description = "Handwritten NumPy optimization algorithms from DSC 123A / MATH 173A"
+description = "NumPy implementations of optimization algorithms with theory and reproducible experiments"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24"]

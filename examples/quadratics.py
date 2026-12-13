@@ -1,4 +1,4 @@
-"""HW6/HW7 quadratics and lecture-only exact, Polyak, conjugate/averaging rules."""
+"""SPD quadratics with exact, Polyak, conjugate-direction, and averaging rules."""
 import argparse
 import json
 from pathlib import Path
@@ -89,7 +89,7 @@ def main():
             for row in (0, 1):
                 axes[row, column].grid(alpha=.2)
                 axes[row, column].legend(fontsize=7)
-        fig.suptitle("HW6/HW7 equations; display floor 1e-16, raw results unchanged", fontsize=11)
+        fig.suptitle("SPD quadratic benchmarks; display floor 1e-16, raw results unchanged", fontsize=11)
         fig.tight_layout()
         args.plot.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(args.plot, dpi=130)

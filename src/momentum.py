@@ -1,4 +1,4 @@
-"""Heavy-ball momentum and the course's lookahead-gradient Nesterov update."""
+"""Heavy-ball momentum and the lookahead-gradient Nesterov update."""
 from dataclasses import dataclass
 from .validation import configuration, initial_point, Run, norm, NonFiniteError, step_value
 

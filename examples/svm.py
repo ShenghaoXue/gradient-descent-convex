@@ -1,4 +1,4 @@
-"""HW7 two-dimensional hinge SVM; optionally supply the original HW7SVM.csv."""
+"""Two-dimensional hinge SVM; optionally supply a CSV with x1,x2,label columns."""
 import argparse
 import json
 from pathlib import Path
@@ -21,7 +21,7 @@ def main():
         rng = np.random.default_rng(123)
         X = np.vstack((rng.normal([.5, 1.5], .7, (100, 2)), rng.normal([-.5, -1.5], .7, (100, 2))))
         y = np.r_[np.ones(100), -np.ones(100)]
-        source = "generated Gaussian fixture; seed=123 (not the original HW7 data)"
+        source = "generated Gaussian fixture; seed=123 (not the reference CSV data)"
     objective = HingeSVM(X, y, penalty=1., reduction="sum")
     result = SubgradientDescent(step_size=1e-4, max_iter=1000, store_iterates=True).minimize(
         objective.fun, objective.subgrad, [-1., 1.])

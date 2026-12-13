@@ -1,6 +1,6 @@
 # gradient-descent-convex
 
-Handwritten NumPy optimization algorithms from DSC 123A / MATH 173A, with small examples and an executed MNIST notebook. The package separates reusable algorithms from experiment configuration. [Course coverage](docs/course_coverage.md) identifies refactored homework code and newly implemented lecture methods.
+Handwritten NumPy optimization algorithms for smooth, constrained, and nonsmooth problems, with small examples and an executed MNIST notebook. The package separates reusable algorithms from experiment configuration. [Theory coverage](docs/theory_coverage.md) summarizes the implemented methods, their assumptions, and their mathematical scope.
 
 Python modules live directly in [`src/`](src/). Installing the project maps this folder to the `gradient_descent_convex` package, so existing imports remain valid.
 
@@ -56,12 +56,12 @@ Reproducing the experiments also requires their inputs:
   the four cached IDX `.gz` archives or the paired MNIST CSVs described in
   [data documentation](docs/data.md).
 - The ellipse and 2D SVM examples run with seeded synthetic data by default.
-  Matching their original course results requires the original CSVs via `--data`;
+  Matching their recorded reference results requires the reference CSVs via `--data`;
   those files are not distributed here.
-- Use `MNIST_PROFILE=homework` for the original long iteration budgets. The
+- Use `MNIST_PROFILE=full` for the full benchmark iteration budgets. The
   notebook displays new results; recreating the historical JSON export and its
-  source-output assertions requires the archived exporter linked in
-  [homework reproduction](docs/homework_reproduction.md).
+  reference-output assertions requires the archived exporter linked in
+  [benchmark reproduction](docs/benchmark_reproduction.md).
 
 These dependency ranges are not an environment lock. Exact package versions,
 Python, platform, and NumPy/BLAS can affect floating-point results and timings.
@@ -86,7 +86,7 @@ Smooth methods use `minimize(fun, grad, x0)`; Newton also takes `hess=`, and pro
 
 ## MNIST notebook
 
-The [executed MNIST notebook](notebooks/mnist_optimization.ipynb) covers 0/1 and 4/9 logistic regression, the homework optimizer comparison, regularized Newton and nonlinear CG, ball constraints, ridge least squares with both linear-CG variants, and a nonsmooth SVM extension.
+The [executed MNIST notebook](notebooks/mnist_optimization.ipynb) covers 0/1 and 4/9 logistic regression, a matched-objective optimizer comparison, regularized Newton and nonlinear CG, ball constraints, ridge least squares with both linear-CG variants, and a nonsmooth SVM extension.
 
 Open the notebook from the repository root and run its cells. It downloads the official train/test IDX data automatically and verifies their published checksums:
 
@@ -102,7 +102,7 @@ python -m nbconvert --to notebook --execute --inplace --ExecutePreprocessor.time
 
 Alternatively, set `MNIST_DATA_DIR` to a directory containing the existing headerless `mnist_train.csv` and `mnist_test.csv`. The notebook preserves the official split, selects the first 500 examples of each digit independently within each split, normalizes pixels, and uses column-major image vectors with matching weight displays. See [data documentation](docs/data.md).
 
-The default `quick` profile reduces update budgets, while `MNIST_PROFILE=homework` selects the original long homework budgets. Both profiles state their settings and measured results in the output. Long reproduction measurements and source-output comparisons are recorded in [validation](docs/validation.md). These measurements are hardware-dependent; the quick notebook is not a full-budget homework reproduction.
+The default `quick` profile reduces update budgets, while `MNIST_PROFILE=full` selects the full benchmark budgets. Both profiles state their settings and measured results in the output. Full-budget measurements and reference-output comparisons are recorded in [validation](docs/validation.md). These measurements are hardware-dependent; the quick notebook is not a full-budget benchmark reproduction.
 
 ## Examples
 
@@ -114,7 +114,7 @@ python examples/constrained_optimization.py
 python examples/svm.py
 ```
 
-The ellipse and SVM examples support optional original CSV inputs; their defaults use reproducible synthetic data so a fresh clone is runnable without course files. The full original datasets and lecture PDFs are not redistributed.
+The ellipse and SVM examples support optional reference CSV inputs; their defaults use reproducible synthetic data so a fresh clone is runnable without external files. The reference datasets are not redistributed.
 
 ## Interpretation and limits
 
@@ -123,6 +123,6 @@ The ellipse and SVM examples support optional original CSV inputs; their default
 - Linear CG assumes SPD curvature and is used for ridge least squares, not directly for logistic regression. Newton uses a linear solve and reports singular Hessians or non-descent damped directions without silently changing the objective.
 - Projected stopping uses the projected-gradient mapping. Nonconvex projections and the Rosenbrock example do not carry convex global-optimality guarantees.
 - Hinge SVM uses a subgradient and may have nonmonotone objective history. Its default objective is `0.5 * ||w||² + sum(hinge)` with no intercept.
-- Homework classification uses `sign(X @ w)`: zero scores count as errors against either binary label. Test data are used for evaluation, never parameter selection.
+- Binary classification uses `sign(X @ w)`: zero scores count as errors against either binary label. Test data are used for evaluation, never parameter selection.
 
-See [algorithm details](docs/algorithms.md), the [course coverage table](docs/course_coverage.md), and [recorded validation results](docs/validation.md).
+See [algorithm details](docs/algorithms.md), the [theory coverage table](docs/theory_coverage.md), and [recorded validation results](docs/validation.md).

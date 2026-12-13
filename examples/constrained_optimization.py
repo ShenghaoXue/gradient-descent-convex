@@ -20,7 +20,7 @@ def main():
     iterations = np.array([h.iteration for h in result.history])
     expected = np.minimum(1., 4-3.5*.999**iterations)
     np.testing.assert_allclose(result.iterates, np.column_stack((expected, expected)), atol=1e-13)
-    runs = {"HW4 convex box": result}
+    runs = {"Convex box": result}
     target = np.array([2., -3., .5, 1.])
     square_fun = lambda x: .5 * np.sum((x-target)**2)
     square_grad = lambda x: x-target
@@ -50,7 +50,7 @@ def main():
         fig, ax = plt.subplots(figsize=(7, 4))
         ax.plot(iterations, [h.value for h in result.history])
         ax.axhline(1., color="gray", linestyle="--", label="Constrained minimum")
-        ax.set(xlabel="Updates", ylabel="HW4 objective", title="Box PGD reaches (1,1) at update 155")
+        ax.set(xlabel="Updates", ylabel="Quadratic objective", title="Box PGD reaches (1,1) at update 155")
         ax.legend()
         fig.tight_layout()
         args.plot.parent.mkdir(parents=True, exist_ok=True)

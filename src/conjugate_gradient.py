@@ -1,4 +1,4 @@
-"""Linear CG (both course recurrences), supplied directions, and nonlinear FR."""
+"""Linear CG recurrences, supplied conjugate directions, and nonlinear FR."""
 from dataclasses import dataclass, field
 import numpy as np
 from .validation import (configuration, initial_point, Run, norm, inner,
@@ -71,7 +71,7 @@ class ConjugateGradient:
                 alpha = -inner(g, p)/curvature if self.variant == 'v0' else gg/curvature
                 new_x = run.x+alpha*p
                 if self.variant == 'v0':
-                    # Lecture version 0 recomputes g and uses A-conjugacy beta.
+                    # Version 0 recomputes g and uses A-conjugacy beta.
                     new_Ax = matvec(new_x)
                     new_g = new_Ax-b
                 else:
