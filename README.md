@@ -1,6 +1,6 @@
 # gradient-descent-convex
 
-Handwritten NumPy optimization algorithms for smooth, constrained, and nonsmooth problems, with small examples and an executed MNIST notebook. The package separates reusable algorithms from experiment configuration. [Theory coverage](docs/theory_coverage.md) summarizes the implemented methods, their assumptions, and their mathematical scope.
+Handwritten NumPy optimization algorithms for smooth, constrained, and nonsmooth problems, with reusable example modules and a combined optimization notebook. The package separates reusable algorithms from experiment configuration. [Theory coverage](docs/theory_coverage.md) summarizes the implemented methods, their assumptions, and their mathematical scope.
 
 Python modules live directly in [`src/`](src/). Installing the project maps this folder to the `gradient_descent_convex` package, so existing imports remain valid.
 
@@ -56,8 +56,8 @@ Reproducing the experiments also requires their inputs:
   the four cached IDX `.gz` archives or the paired MNIST CSVs described in
   [data documentation](docs/data.md).
 - The ellipse and 2D SVM examples run with seeded synthetic data by default.
-  Matching their recorded reference results requires the reference CSVs via `--data`;
-  those files are not distributed here.
+  Matching their recorded reference results requires the reference CSVs via `--data`
+  or the notebook’s `ELLIPSE_DATA` and `SVM_DATA` settings; those files are not distributed here.
 - Use `MNIST_PROFILE=full` for the full benchmark iteration budgets. The
   notebook displays new results; recreating the historical JSON export and its
   reference-output assertions requires the archived exporter linked in
@@ -84,27 +84,46 @@ installing the current requirements does not guarantee byte-identical outputs.
 
 Smooth methods use `minimize(fun, grad, x0)`; Newton also takes `hess=`, and projected GD takes `project=`. Linear CG uses `solve(A, b, x0=None)`; the callable-matvec form also requires `dimension=` in that call. A result records the accepted solution, objective, updates, stopping reason, runtime, evaluation counts, and scalar history beginning at update zero. Set `record_every` to reduce history size and `store_iterates=True` to retain the recorded iterates. `average=True` returns the average of pre-update iterates; best-iterate information includes the final iterate. Reusing a solver starts a fresh run.
 
-## MNIST notebook
+## Combined examples notebook
 
-The [executed MNIST notebook](notebooks/mnist_optimization.ipynb) covers 0/1 and 4/9 logistic regression, a matched-objective optimizer comparison, regularized Newton and nonlinear CG, ball constraints, ridge least squares with both linear-CG variants, and a nonsmooth SVM extension.
+The [optimization notebook](examples/mnist_optimization.ipynb) lives alongside the
+five example modules in `examples/`. After shared setup, it runs the quadratic,
+ellipse, Rosenbrock, projection, and 2D SVM demonstrations through each module’s
+`run()` and `plot(experiment)` functions. Their computations are shared with the
+standalone commands below.
 
-Open the notebook from the repository root and run its cells. It downloads the official train/test IDX data automatically and verifies their published checksums:
+It then applies the package to MNIST: 0/1 and 4/9 logistic regression, a
+matched-objective optimizer comparison, regularized Newton and nonlinear CG,
+ball constraints, ridge least squares with both linear-CG variants, and a
+nonsmooth SVM extension.
+
+Open the notebook from the repository root and run its cells. The MNIST data section downloads the official train/test IDX data automatically and verifies their published checksums:
 
 ```bash
-jupyter notebook notebooks/mnist_optimization.ipynb
+jupyter notebook examples/mnist_optimization.ipynb
 ```
 
 To execute all cells and save fresh outputs from the command line, use the activated environment:
 
 ```bash
-python -m nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 notebooks/mnist_optimization.ipynb
+python -m nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 examples/mnist_optimization.ipynb
 ```
 
-Alternatively, set `MNIST_DATA_DIR` to a directory containing the existing headerless `mnist_train.csv` and `mnist_test.csv`. The notebook preserves the official split, selects the first 500 examples of each digit independently within each split, normalizes pixels, and uses column-major image vectors with matching weight displays. See [data documentation](docs/data.md).
+The setup cell provides optional `ELLIPSE_DATA` and `SVM_DATA` CSV paths; `None`
+uses each example’s seeded synthetic data. Relative paths resolve from the
+repository root. Set `FIGURE_DIR` to save PNGs from the five small demonstrations;
+its default `None` displays them inline only. MNIST figures remain inline.
 
-The default `quick` profile reduces update budgets, while `MNIST_PROFILE=full` selects the full benchmark budgets. Both profiles state their settings and measured results in the output. Full-budget measurements and reference-output comparisons are recorded in [validation](docs/validation.md). These measurements are hardware-dependent; the quick notebook is not a full-budget benchmark reproduction.
+For existing MNIST CSV data, set `MNIST_DATA_DIR` to a directory containing the headerless `mnist_train.csv` and `mnist_test.csv`; relative paths resolve from the repository root. The notebook preserves the official split, selects the first 500 examples of each digit independently within each split, normalizes pixels, and uses column-major image vectors with matching weight displays. See [data documentation](docs/data.md).
 
-## Examples
+For the MNIST sections, the default `quick` profile reduces update budgets, while `MNIST_PROFILE=full` selects the full benchmark budgets. The five small demonstrations use their own fixed settings. Both profiles state their settings and measured results in the output. Full-budget measurements and reference-output comparisons are recorded in [validation](docs/validation.md). These measurements are hardware-dependent; the quick notebook is not a full-budget benchmark reproduction.
+
+## Standalone examples
+
+The same example modules remain runnable separately. Each exposes `run()` to
+return an experiment dictionary containing a `report`, and `plot(experiment)`
+to create a Matplotlib figure without rerunning the optimization. The ellipse
+and SVM modules additionally accept `run(data=...)` for CSV input.
 
 ```bash
 python examples/quadratics.py

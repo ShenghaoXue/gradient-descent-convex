@@ -27,12 +27,20 @@ remains available in Git history.
 
 ## MNIST notebook and data
 
-The committed quick notebook ran from a fresh kernel using the isolated
+The quick notebook from the original release ran from a fresh kernel using the isolated
 environment's interpreter, NumPy 2.5.5 and Matplotlib 3.11.2. All **9 code cells**
 executed without error, with **8 embedded figures**. The figures and result
 tables were inspected. The six required experiment sections use imported
 package solvers; notebook helpers only configure experiments, summarize results,
-and plot.
+and plot. The current [combined notebook](../examples/mnist_optimization.ipynb)
+also calls the five small example modules before these MNIST sections; the cell
+and figure counts above describe the original release.
+
+The combined notebook subsequently completed all **15 code cells** with **13
+embedded figures** in the quick profile. All five reusable example APIs and
+their standalone commands matched the earlier numerical reports, excluding
+elapsed times. Setup was checked from both the repository root and `examples/`,
+including optional CSV paths and saving example figures.
 
 All four downloaded IDX archives passed their published MD5 checksums. Their
 60,000 training images/labels and 10,000 test images/labels exactly matched the
@@ -75,7 +83,7 @@ CSVs are unavailable. Their optional `--data` arguments reproduce these checks.
 From the repository root with the installed virtual environment activated:
 
 ```sh
-python -m nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 notebooks/mnist_optimization.ipynb
+python -m nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 examples/mnist_optimization.ipynb
 ```
 
 The notebook downloads and verifies missing MNIST data automatically. This

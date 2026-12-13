@@ -63,7 +63,7 @@ sampling; the first-per-digit selection and optimization are deterministic.
 To run the notebook with the full benchmark budgets, launch it from the repository root:
 
 ```sh
-MNIST_PROFILE=full jupyter notebook notebooks/mnist_optimization.ipynb
+MNIST_PROFILE=full jupyter notebook examples/mnist_optimization.ipynb
 ```
 
 Run all cells to display the measurements. The notebook does not overwrite the

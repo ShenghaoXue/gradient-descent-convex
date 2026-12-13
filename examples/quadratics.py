@@ -17,10 +17,8 @@ def summary(result, optimum):
             "matrix_vector_products": result.nmatvec}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--plot", type=Path, help="Optional output PNG")
-    args = parser.parse_args()
+def run():
+    """Compute the quadratic benchmarks and return reports and solver results."""
     all_runs, reports = {}, {}
     for n in (20, 100):
         diagonal = np.arange(1., n+1)
@@ -70,27 +68,44 @@ def main():
                                  "best_value": averaged.best_fun, "theoretical_gap_bound": 2/np.sqrt(T),
                                  "average_convention": "x0 through x_(T-1)"}
     assert fun(averaged.average_x) <= 2/np.sqrt(T)
-    print(json.dumps(reports, indent=2))
+    return {"report": reports, "diagonal_runs": all_runs,
+            "small_runs": small, "averaged": averaged}
+
+
+def plot(experiment):
+    """Return a figure comparing the diagonal quadratic runs."""
+    import matplotlib.pyplot as plt
+
+    fig, axes = plt.subplots(2, 2, figsize=(11, 7))
+    for column, (n, (diagonal, optimum, runs)) in enumerate(experiment["diagonal_runs"].items()):
+        for name, result in runs.items():
+            errors = np.asarray(result.iterates)-optimum
+            gaps = .5*np.sum(diagonal*errors**2, axis=1)
+            distances = np.linalg.norm(errors, axis=1)
+            iterations = [h.iteration for h in result.history]
+            axes[0, column].semilogy(iterations, np.maximum(gaps, 1e-16), label=name)
+            axes[1, column].semilogy(iterations, np.maximum(distances, 1e-16), label=name)
+        axes[0, column].set(title=f"A = diag(1,...,{n}); stopping at tolerance or budget", ylabel="Objective gap")
+        axes[1, column].set(xlabel="Updates", ylabel="Distance to minimizer")
+        for row in (0, 1):
+            axes[row, column].grid(alpha=.2)
+            axes[row, column].legend(fontsize=7)
+    fig.suptitle("SPD quadratic benchmarks; display floor 1e-16, raw results unchanged", fontsize=11)
+    fig.tight_layout()
+    return fig
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--plot", type=Path, help="Optional output PNG")
+    args = parser.parse_args()
+    experiment = run()
+    print(json.dumps(experiment["report"], indent=2))
     if args.plot:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-        fig, axes = plt.subplots(2, 2, figsize=(11, 7))
-        for column, (n, (diagonal, optimum, runs)) in enumerate(all_runs.items()):
-            for name, result in runs.items():
-                errors = np.asarray(result.iterates)-optimum
-                gaps = .5*np.sum(diagonal*errors**2, axis=1)
-                distances = np.linalg.norm(errors, axis=1)
-                iterations = [h.iteration for h in result.history]
-                axes[0, column].semilogy(iterations, np.maximum(gaps, 1e-16), label=name)
-                axes[1, column].semilogy(iterations, np.maximum(distances, 1e-16), label=name)
-            axes[0, column].set(title=f"A = diag(1,...,{n}); stopping at tolerance or budget", ylabel="Objective gap")
-            axes[1, column].set(xlabel="Updates", ylabel="Distance to minimizer")
-            for row in (0, 1):
-                axes[row, column].grid(alpha=.2)
-                axes[row, column].legend(fontsize=7)
-        fig.suptitle("SPD quadratic benchmarks; display floor 1e-16, raw results unchanged", fontsize=11)
-        fig.tight_layout()
+        fig = plot(experiment)
         args.plot.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(args.plot, dpi=130)
         plt.close(fig)

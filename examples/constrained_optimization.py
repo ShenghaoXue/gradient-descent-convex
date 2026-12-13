@@ -9,10 +9,8 @@ from gradient_descent_convex import (
 )
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--plot", type=Path, help="Optional output PNG")
-    args = parser.parse_args()
+def run():
+    """Compute constrained examples and return reports and solver results."""
     box = Quadratic([[2., -1.], [-1., 2.]], [4., 4.], constant=8.)
     result = ProjectedGradientDescent(step_size=.001, max_iter=175, tol=1e-12, store_iterates=True).minimize(
         box.fun, box.grad, [.5, .5], project=project_box)
@@ -39,20 +37,39 @@ def main():
         lambda x: .5*np.sum((x-matrix)**2), lambda x: x-matrix,
         np.zeros((3, 3)), project=lambda x: project_low_rank(x, 1), convex=False)
     assert np.linalg.matrix_rank(runs["Nonconvex rank-one matrices"].x) <= 1
-    print(json.dumps({name: {"solution": r.x.tolist(), "value": r.fun, "updates": r.nit,
-                            "projected_mapping_norm": r.history[-1].projected_grad_norm,
-                            "status": r.status, "message": r.message} for name, r in runs.items()}, indent=2))
+    report = {name: {"solution": r.x.tolist(), "value": r.fun, "updates": r.nit,
+                     "projected_mapping_norm": r.history[-1].projected_grad_norm,
+                     "status": r.status, "message": r.message} for name, r in runs.items()}
+    return {"report": report, "runs": runs}
+
+
+def plot(experiment):
+    """Return the box-constrained objective history figure."""
+    import matplotlib.pyplot as plt
+
+    result = experiment["runs"]["Convex box"]
+    iterations = [h.iteration for h in result.history]
+    fig, ax = plt.subplots(figsize=(7, 4))
+    ax.plot(iterations, [h.value for h in result.history])
+    ax.axhline(1., color="gray", linestyle="--", label="Constrained minimum")
+    ax.set(xlabel="Updates", ylabel="Quadratic objective", title="Box PGD reaches (1,1) at update 155")
+    ax.legend()
+    fig.tight_layout()
+    return fig
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--plot", type=Path, help="Optional output PNG")
+    args = parser.parse_args()
+    experiment = run()
+    print(json.dumps(experiment["report"], indent=2))
     print("Nonconvex statuses report a projected fixed point, without a global guarantee.")
     if args.plot:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-        fig, ax = plt.subplots(figsize=(7, 4))
-        ax.plot(iterations, [h.value for h in result.history])
-        ax.axhline(1., color="gray", linestyle="--", label="Constrained minimum")
-        ax.set(xlabel="Updates", ylabel="Quadratic objective", title="Box PGD reaches (1,1) at update 155")
-        ax.legend()
-        fig.tight_layout()
+        fig = plot(experiment)
         args.plot.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(args.plot, dpi=130)
         plt.close(fig)

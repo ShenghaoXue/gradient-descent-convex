@@ -10,14 +10,11 @@ import numpy as np
 from gradient_descent_convex import GradientDescent, LeastSquares
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data", type=Path)
-    parser.add_argument("--plot", type=Path, help="Optional output PNG")
-    args = parser.parse_args()
-    if args.data:
-        points = np.loadtxt(args.data, delimiter=",")
-        source = str(args.data)
+def run(data=None):
+    """Fit the ellipse and return its report, samples, and optimization result."""
+    if data is not None:
+        points = np.loadtxt(data, delimiter=",")
+        source = str(data)
     else:
         rng = np.random.default_rng(123)
         angle = rng.uniform(0, 2 * np.pi, 1000)
@@ -35,20 +32,39 @@ def main():
     result = GradientDescent(step_size=eta, tol=1e-8, max_iter=100000).minimize(fun, grad, np.zeros(2))
     reference = np.linalg.lstsq(design, np.ones(len(points)), rcond=None)[0]
     np.testing.assert_allclose(result.x, reference, atol=1e-9)
-    print(json.dumps({"data": source, "coefficients": result.x.tolist(), "sum_squared_residual": result.fun,
-                      "updates": result.nit, "status": result.status, "seconds": result.elapsed_time}, indent=2))
+    report = {"data": source, "coefficients": result.x.tolist(), "sum_squared_residual": result.fun,
+              "updates": result.nit, "status": result.status, "seconds": result.elapsed_time}
+    return {"report": report, "points": points, "result": result}
+
+
+def plot(experiment):
+    """Return a figure for an existing experiment without rerunning the solver."""
+    import matplotlib.pyplot as plt
+
+    points, result = experiment["points"], experiment["result"]
+    fig, ax = plt.subplots(figsize=(6, 4))
+    ax.scatter(*points.T, s=4, alpha=.35, label="Samples")
+    theta = np.linspace(0, 2*np.pi, 400)
+    if np.all(result.x > 0):
+        ax.plot(np.cos(theta)/np.sqrt(result.x[0]), np.sin(theta)/np.sqrt(result.x[1]), label="Least-squares ellipse")
+    ax.set(xlabel="x", ylabel="y", title="Ellipse equation: a₁x² + a₂y² ≈ 1", aspect="equal")
+    ax.legend()
+    fig.tight_layout()
+    return fig
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data", type=Path)
+    parser.add_argument("--plot", type=Path, help="Optional output PNG")
+    args = parser.parse_args()
+    experiment = run(data=args.data)
+    print(json.dumps(experiment["report"], indent=2))
     if args.plot:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
-        fig, ax = plt.subplots(figsize=(6, 4))
-        ax.scatter(*points.T, s=4, alpha=.35, label="Samples")
-        theta = np.linspace(0, 2*np.pi, 400)
-        if np.all(result.x > 0):
-            ax.plot(np.cos(theta)/np.sqrt(result.x[0]), np.sin(theta)/np.sqrt(result.x[1]), label="Least-squares ellipse")
-        ax.set(xlabel="x", ylabel="y", title="Ellipse equation: a₁x² + a₂y² ≈ 1", aspect="equal")
-        ax.legend()
-        fig.tight_layout()
+        fig = plot(experiment)
         args.plot.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(args.plot, dpi=130)
         plt.close(fig)

@@ -35,9 +35,11 @@ replace the assumptions required by convergence results.
 | Nonconvex sparse projection/PGD | `project_sparse`; PGD with `convex=False` | Retain signed largest magnitudes; stable first-index ties | Cardinality, ties, zero budget | `constrained_optimization.py` |
 | Nonconvex low-rank projection/PGD | `project_low_rank`; matrix PGD | Truncated SVD in Frobenius norm; repeated cutoff singular values can be nonunique | Rank, tail error, cutoff, matrix iterates | `constrained_optimization.py` |
 
-The [MNIST notebook](../notebooks/mnist_optimization.ipynb) imports these package
-implementations. Separate fixture checks validated preprocessing without
-downloading MNIST. Derivative checks covered logistic extreme-margin stability
+The [combined examples notebook](../examples/mnist_optimization.ipynb) first calls
+the five example modules’ `run()` and `plot(experiment)` functions, then applies
+these package implementations to MNIST. This keeps the notebook and standalone
+demonstrations on the same computation paths. Separate fixture checks validated
+preprocessing without downloading MNIST. Derivative checks covered logistic extreme-margin stability
 and its Hessian as well as the other differentiable objectives.
 
 ## Scope exclusions
@@ -49,9 +51,10 @@ rules. Nonconvex demonstrations do not claim convex global-optimality guarantees
 
 ## Reproduction conventions
 
-The MNIST notebook has a `quick` profile and a `full` profile with longer
-iteration budgets. It reports changed objectives separately: regularized
-logistic regression, constraints, ridge regression, and hinge SVM. Compare
+The notebook’s MNIST sections have a `quick` profile and a `full` profile with
+longer iteration budgets; the five small demonstrations retain their own fixed
+settings. It reports changed objectives separately: regularized logistic
+regression, constraints, ridge regression, and hinge SVM. Compare
 methods within a matched-objective section. Full-budget reference measurements
 are recorded in [benchmark reproduction](benchmark_reproduction.md) and
 [benchmark_results.json](benchmark_results.json).

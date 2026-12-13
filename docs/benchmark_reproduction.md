@@ -43,7 +43,7 @@ To run the same baseline and comparison budgets in the notebook, launch it from
 the repository root and run all cells:
 
 ```sh
-MNIST_PROFILE=full jupyter notebook notebooks/mnist_optimization.ipynb
+MNIST_PROFILE=full jupyter notebook examples/mnist_optimization.ipynb
 ```
 
 The notebook displays new measurements; it does not regenerate the historical
