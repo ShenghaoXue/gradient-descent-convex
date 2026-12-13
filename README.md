@@ -1,6 +1,6 @@
 # gradient-descent-convex
 
-Handwritten NumPy optimization algorithms from DSC 123A / MATH 173A, with numerical tests, small examples, and an executed MNIST notebook. The package separates reusable algorithms from experiment configuration. [Course coverage](docs/course_coverage.md) identifies refactored homework code and newly implemented lecture methods.
+Handwritten NumPy optimization algorithms from DSC 123A / MATH 173A, with small examples and an executed MNIST notebook. The package separates reusable algorithms from experiment configuration. [Course coverage](docs/course_coverage.md) identifies refactored homework code and newly implemented lecture methods.
 
 ## Install and run
 
@@ -9,8 +9,7 @@ Python 3.10 or later:
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -e '.[notebooks,dev]'
-python -m pytest -q
+python -m pip install -e '.[notebooks]'
 python examples/quadratics.py
 ```
 
@@ -79,4 +78,4 @@ The ellipse and SVM examples support optional original CSV inputs; their default
 - Hinge SVM uses a subgradient and may have nonmonotone objective history. Its default objective is `0.5 * ||w||² + sum(hinge)` with no intercept.
 - Homework classification uses `sign(X @ w)`: zero scores count as errors against either binary label. Test data are used for evaluation, never parameter selection.
 
-See [PLANS.md](PLANS.md), [algorithm details](docs/algorithms.md), and the [source/test/demo coverage table](docs/course_coverage.md).
+See [algorithm details](docs/algorithms.md), the [course coverage table](docs/course_coverage.md), and [recorded validation results](docs/validation.md).

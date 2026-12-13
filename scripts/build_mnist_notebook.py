@@ -20,7 +20,7 @@ from each official split, with smaller iteration budgets. It is not a reproducti
 of the full homework budgets. Set `MNIST_PROFILE=homework` before launching Jupyter
 for those budgets. Full release measurements are also saved in
 [`docs/homework_results.json`](../docs/homework_results.json).
-Install with `python -m pip install -e '.[notebooks,dev]'`; obtain data with
+Install with `python -m pip install -e '.[notebooks]'`; obtain data with
 `python scripts/download_mnist.py`. See [data documentation](../docs/data.md).
 """)
 code(r"""

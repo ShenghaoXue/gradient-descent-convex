@@ -1,24 +1,29 @@
 # Release validation
 
-Validated on December 12, 2026. The original course folder was preserved; only
-the dedicated repository checkout contains implementation changes.
+This report records validation of the original release on December 12, 2026.
+The original course folder was preserved. Test files and the GitHub Actions
+workflow were subsequently removed during workspace cleanup; the
+[original test suite](https://github.com/ShenghaoXue/gradient-descent-convex/tree/29e561f7fbb377d083df6ca4a99f87c4fd09353f/tests)
+remains available in Git history.
 
 ## Installation and numerical checks
 
 - Created an isolated Python 3.13.1 virtual environment without system site packages.
-- Installed the package with `python -m pip install -e '.[notebooks,dev]'`.
+- Installed the package with notebook dependencies and pytest.
 - **78 tests passed**, including finite-difference gradients/Hessians, extreme
   logistic margins, all solver families, both CG recurrences, exact-search FR/CG
   agreement, signed conjugate directions, projection feasibility, large finite
   projection inputs, hinge subgradient inequalities, failure statuses, and MNIST
-  fixture preprocessing. Unit tests do not download MNIST.
+  fixture preprocessing. The suite did not download MNIST.
 - The isolated environment used NumPy 2.5.5 and pytest 9.2.0. The original
   development environment used NumPy 2.4.1; its numerical tests also passed.
 - Executed all five example scripts with the isolated installation. Separately
   generated and visually inspected each example's PNG output with Matplotlib's
   noninteractive Agg backend.
-- GitHub Actions runs the numerical suite and all five data-independent examples
-  on Python 3.10 and 3.13. The remote run status is available on the pull request.
+- GitHub Actions passed the numerical suite and all five data-independent
+  examples on Python 3.10 and 3.13 before the original merge. The
+  [original workflow](https://github.com/ShenghaoXue/gradient-descent-convex/blob/29e561f7fbb377d083df6ca4a99f87c4fd09353f/.github/workflows/tests.yml)
+  is retained in Git history; it is no longer active.
 
 ## MNIST notebook and data
 
@@ -70,7 +75,6 @@ CSVs are unavailable. Their optional `--data` arguments reproduce these checks.
 From the repository root after installation:
 
 ```sh
-python -m pytest -q
 python scripts/download_mnist.py --data-dir data/mnist
 python scripts/execute_notebook.py --profile quick --data-dir data/mnist
 python scripts/reproduce_homework.py --data-dir data/mnist
