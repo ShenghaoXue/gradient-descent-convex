@@ -163,7 +163,7 @@ g^\top p=-\|g\|_*^2,\qquad \|p\|=\|g\|_*.
 | --- | --- | --- |
 | `l2` | $`\ell_2`$ | $`-g`$ |
 | `l1` | $`\ell_\infty`$ | $`-g_j e_j`$, where $`j\in\arg\max_i\lvert g_i\rvert`$ |
-| `linf` | $`\ell_1`$ | $`-\lVert g\rVert_1\operatorname{sign}(g)`$ |
+| `linf` | $`\ell_1`$ | $`-\lVert g\rVert_1\mathop{\mathrm{sign}}(g)`$ |
 
 The `l1` choice updates one coordinate, with ties resolved by the first flattened index. The `linf` choice updates every nonzero-gradient coordinate with equal magnitude. These directions are not all normalized to unit length.
 
@@ -293,7 +293,7 @@ The proof uses the projection inequality to recover the same distance-telescopin
 
 The available projections are explicit: a box clips each coordinate; a coordinate halfspace clips the selected coordinate; a ball of radius $`r`$ maps $`z`$ to $`z\min\{1,r/\|z\|\}`$, with zero mapped to zero. These sets are convex.
 
-Three further projection experiments use generally nonconvex constraints. A sphere maps nonzero $`z`$ to $`rz/\|z\|`$; at zero the implementation selects the first flattened axis. A sparsity constraint $`\|z\|_0\le s`$ retains the $`s`$ largest magnitudes, with stable index-based tie breaking. For $`Z=U\Sigma V^\top`$, the rank constraint $`\operatorname{rank}(Z)\le r`$ uses the truncated SVD $`U_r\Sigma_rV_r^\top`$, a best approximation in Frobenius norm with squared error $`\sum_{i\gt r}\sigma_i(Z)^2`$. Ties can make these projections nonunique.
+Three further projection experiments use generally nonconvex constraints. A sphere maps nonzero $`z`$ to $`rz/\|z\|`$; at zero the implementation selects the first flattened axis. A sparsity constraint $`\|z\|_0\le s`$ retains the $`s`$ largest magnitudes, with stable index-based tie breaking. For $`Z=U\Sigma V^\top`$, the rank constraint $`\mathop{\mathrm{rank}}(Z)\le r`$ uses the truncated SVD $`U_r\Sigma_rV_r^\top`$, a best approximation in Frobenius norm with squared error $`\sum_{i\gt r}\sigma_i(Z)^2`$. Ties can make these projections nonunique.
 
 These nonconvex projections do not inherit the convex variational inequality, nonexpansiveness, or global-optimality rate. Set `convex=False` for such experiments: the solver reports a small selected projection residual as `stationary`, meaning a projected fixed-point condition, without certifying a global minimum.
 
@@ -470,7 +470,7 @@ the unique minimizer solves $`Ax^\star=b`$. Nonzero directions are **$`A`$-conju
 \qquad x_{k+1}=x_k+\alpha_kp_k.
 ```
 
-The step may be negative when a supplied direction points uphill. After exact searches along $`m`$ mutually conjugate directions, $`x_m`$ minimizes $`f`$ over $`x_0+\operatorname{span}\{p_0,\ldots,p_{m-1}\}`$. A complete set of $`n`$ directions therefore reaches $`x^\star`$ in at most $`n`$ updates in exact arithmetic. An incomplete set does not generally minimize over all of $`\mathbb R^n`$. The `conjugate_directions` API accepts these directions as rows.
+The step may be negative when a supplied direction points uphill. After exact searches along $`m`$ mutually conjugate directions, $`x_m`$ minimizes $`f`$ over $`x_0+\mathop{\mathrm{span}}\{p_0,\ldots,p_{m-1}\}`$. A complete set of $`n`$ directions therefore reaches $`x^\star`$ in at most $`n`$ updates in exact arithmetic. An incomplete set does not generally minimize over all of $`\mathbb R^n`$. The `conjugate_directions` API accepts these directions as rows.
 
 ### Linear CG recurrences and convergence
 
@@ -491,7 +491,7 @@ Here $`g_k=Ax_k-b`$ is the gradient, the negative of the alternative residual co
 ```math
 x_0+\mathcal K_k(A,g_0),
 \qquad
-\mathcal K_k(A,g_0)=\operatorname{span}\{g_0,Ag_0,\ldots,A^{k-1}g_0\}.
+\mathcal K_k(A,g_0)=\mathop{\mathrm{span}}\{g_0,Ag_0,\ldots,A^{k-1}g_0\}.
 ```
 
 For $`\|v\|_A=(v^\top Av)^{1/2}`$, $`\kappa=\lambda_{\max}(A)/\lambda_{\min}(A)`$, and $`q=(\sqrt\kappa-1)/(\sqrt\kappa+1)`$, the exact-arithmetic bound is
@@ -544,7 +544,7 @@ On an SPD quadratic with exact line searches and inactive restarts, this reduces
 
 ### Quadratics and least squares
 
-`Quadratic` represents $`f(x)=\frac12x^\top Ax-b^\top x+c`$ for symmetric $`A`$, with gradient $`Ax-b`$ and Hessian $`A`$. It is convex exactly when $`A\succeq0`$ and strongly convex when $`A\succ0`$. A positive semidefinite quadratic has a minimizer only if $`b\in\operatorname{range}(A)`$; symmetry alone does not make a quadratic convex or suitable for linear CG.
+`Quadratic` represents $`f(x)=\frac12x^\top Ax-b^\top x+c`$ for symmetric $`A`$, with gradient $`Ax-b`$ and Hessian $`A`$. It is convex exactly when $`A\succeq0`$ and strongly convex when $`A\succ0`$. A positive semidefinite quadratic has a minimizer only if $`b\in\mathop{\mathrm{range}}(A)`$; symmetry alone does not make a quadratic convex or suitable for linear CG.
 
 `LeastSquares` uses $`\lambda=\texttt{l2}\ge0`$ and
 
