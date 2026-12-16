@@ -94,8 +94,22 @@ matrix products also require `dimension=`. Reusing a solver starts a fresh run.
 
 `Newton` takes its configuration by keyword, for example `Newton(max_iter=8, tol=1e-7)`.
 Each update solves one Hessian system and records `step_size=1.0`. The initial
-record has `step_size=0.0`. An uninterrupted run of `k` updates uses `k` Hessian
-evaluations and `k + 1` evaluations each of the objective and gradient.
+record has `step_size=0.0`. An uninterrupted run of `T` updates uses `T` Hessian
+evaluations and `T + 1` evaluations each of the objective and gradient.
+
+GD accepts `line_search_options=dict(mu0=1, beta=0.8, gamma=0.5)` for the
+Lecture 13 defaults. To reproduce the previous defaults, use
+`dict(mu0=1, beta=0.5, gamma=1e-4, max_backtracks=50)`. The current budget
+allows 170 reductions so a factor of 0.8 can reach the `1e-16` step floor.
+The HW5 Rosenbrock GD example uses `beta=0.5` and `gamma=0.2`. The MNIST
+comparison uses `mu0=0.1` with the lecture values for `beta` and `gamma`.
+The historical benchmark keys `initial_step`, `shrink` and `c` remain aliases
+for `mu0`, `beta` and `gamma`, respectively.
+
+Use `project_sparse(x, s=2)` to keep the two largest magnitudes or
+`project_low_rank(X, r=1)` for a rank-one approximation. The previous
+keywords `k` and `rank` still work. A matrix coordinate halfspace accepts
+a flat index or a single `(row, column)` pair.
 
 The 2D and MNIST hinge-loss experiments share the subgradient solver in
 [`examples/svm.py`](../examples/svm.py). Its `minimize(objective, x0)` method
@@ -119,11 +133,23 @@ Solver timing includes diagnostics, excluding data loading and final reporting.
 
 ## Recorded validation
 
+Run `python -m unittest discover -s tests -v` from the repository root.
+The [lecture checks](../tests/test_lecture_updates.py) exercise the worked
+Armijo, Newton, momentum, CG and projection examples, including stopping at
+a constrained boundary with a nonzero gradient.
+
+Both notebook profiles ran with cached IDX archives after the notation
+update. Each executed 18 code cells and generated 12 figures. Full Newton
+converged in six updates on regularized logistic regression. On ridge
+regression both CG versions reached an objective of 0.116307 to six decimals.
+
+### Earlier validation and benchmark data
+
 The original December 12, 2026 release passed **78 numerical tests** in an isolated Python
 3.13.1 environment with NumPy 2.5.5 and pytest 9.2.0 (also checked with NumPy 2.4.1).
 Checks covered derivatives, extreme logistic margins, all solver families,
-projections, failure statuses, and MNIST fixtures. Tests were later removed;
-the [archived suite](https://github.com/ShenghaoXue/gradient-descent-convex/tree/29e561f7fbb377d083df6ca4a99f87c4fd09353f/tests)
+projections, failure statuses, and MNIST fixtures. That suite was later removed.
+The [archived suite](https://github.com/ShenghaoXue/gradient-descent-convex/tree/29e561f7fbb377d083df6ca4a99f87c4fd09353f/tests)
 and [previous Python 3.10/3.13 workflow](https://github.com/ShenghaoXue/gradient-descent-convex/blob/29e561f7fbb377d083df6ca4a99f87c4fd09353f/.github/workflows/tests.yml) remain in Git history.
 
 Both profiles completed **18 code cells** and produced **12 figures** with

@@ -1,4 +1,4 @@
-"""Euclidean/Frobenius projections; sphere, sparse and low-rank sets are nonconvex."""
+"""Closest points Π_Ω(x) in Euclidean or Frobenius distance."""
 import numpy as np
 
 
@@ -17,7 +17,8 @@ def _radius(radius):
 def project_box(x, lower=0.0, upper=1.0):
     """Projection onto elementwise closed bounds (infinite bounds allowed)."""
     x = _array(x)
-    lower, upper = np.broadcast_arrays(lower, upper, x)[:2]
+    lower = np.broadcast_to(lower, x.shape)
+    upper = np.broadcast_to(upper, x.shape)
     if np.any(np.isnan(lower)) or np.any(np.isnan(upper)) or np.any(lower > upper):
         raise ValueError("box bounds must be ordered and not NaN")
     if np.any(np.isposinf(lower)) or np.any(np.isneginf(upper)):
@@ -26,61 +27,86 @@ def project_box(x, lower=0.0, upper=1.0):
 
 
 def project_ball(x, radius=1.0):
-    """Projection onto the origin-centered Euclidean/Frobenius ball."""
+    """Keep x inside the ball, otherwise return radius * x / ||x|| (Lecture 17)."""
     x = _array(x)
     _radius(radius)
     scale = np.max(np.abs(x))
     if scale == 0:
         return x.copy()
-    scaled = x / scale
-    scaled_norm = np.linalg.norm(scaled.ravel())
+    x_scaled = x / scale
+    norm_scaled = np.linalg.norm(x_scaled.ravel())
     # Compare without squaring huge entries or forming an overflowing norm.
-    return x.copy() if scale <= radius / scaled_norm else (scaled / scaled_norm) * radius
+    if scale <= radius / norm_scaled:
+        return x.copy()
+    return (x_scaled / norm_scaled) * radius
 
 
 def project_coordinate_halfspace(x, index=0, bound=0.0, side="lower"):
-    """Project onto x[index] >= bound, or <= bound when side='upper'."""
-    result = _array(x).copy()
+    """Clip one coordinate to x_i >= bound, or x_i <= bound for side='upper'.
+
+    The default is x_1 >= 0 from Lecture 17. Python indices start at zero.
+    For matrices use a flattened index or a single (row, column) pair.
+    """
+    p = _array(x).copy()
     if not np.isfinite(bound) or side not in ("lower", "upper"):
         raise ValueError("require a finite bound and side 'lower' or 'upper'")
-    result[index] = np.maximum(result[index], bound) if side == "lower" else np.minimum(result[index], bound)
-    return result
+    if isinstance(index, tuple):
+        index = np.ravel_multi_index(index, p.shape)
+    if isinstance(index, bool) or not isinstance(index, (int, np.integer)):
+        raise ValueError("index must select one coordinate")
+    p.flat[index] = max(p.flat[index], bound) if side == "lower" else min(p.flat[index], bound)
+    return p
 
 
 def project_sphere(x, radius=1.0):
-    """Nonconvex sphere projection; at zero choose the first flattened axis."""
+    """Return radius * x / ||x|| on the sphere, choosing radius * e_1 at zero."""
     x = _array(x)
     _radius(radius)
     scale = np.max(np.abs(x))
     if scale == 0:
-        result = np.zeros_like(x)
-        result.flat[0] = radius
-        return result
-    scaled = x / scale
-    return (scaled / np.linalg.norm(scaled.ravel())) * radius
+        p = np.zeros_like(x)
+        p.flat[0] = radius
+        return p
+    x_scaled = x / scale
+    return (x_scaled / np.linalg.norm(x_scaled.ravel())) * radius
 
 
-def project_sparse(x, k):
-    """Keep k largest absolute entries; ties favor the first flattened index."""
-    x = _array(x)
-    if isinstance(k, bool) or not isinstance(k, (int, np.integer)) or not 0 <= k <= x.size:
-        raise ValueError("k must be an integer between zero and input size")
-    indices = np.argsort(-np.abs(x.ravel()), kind="stable")[:k]
-    result = np.zeros_like(x)
-    result.flat[indices] = x.ravel()[indices]
-    return result
+def project_sparse(x, s=None, *, k=None):
+    """Project onto B_{s,n} by keeping the s largest magnitudes (Lecture 27, §5).
 
-
-def project_low_rank(x, rank):
-    """Truncated-SVD projection onto rank <= rank in Frobenius distance.
-
-    Repeated singular values at the cutoff can have nonunique best projections;
-    the basis returned by NumPy's SVD chooses one of them.
+    Preserve signs and break ties by the first flattened index. The earlier
+    keyword k is an alias for s.
     """
     x = _array(x)
-    if x.ndim != 2:
+    if s is not None and k is not None:
+        raise TypeError("specify only one of s and k")
+    s = k if s is None else s
+    if isinstance(s, bool) or not isinstance(s, (int, np.integer)) or not 0 <= s <= x.size:
+        raise ValueError("s must be an integer between zero and input size")
+    S = np.argsort(-np.abs(x.ravel()), kind="stable")[:s]
+    p = np.zeros_like(x)
+    p.flat[S] = x.flat[S]
+    return p
+
+
+def project_low_rank(x, r=None, *, rank=None):
+    """Project X onto L_{r,n,m} in Frobenius distance (Lecture 27, §7).
+
+    Truncate X = U Σ Vᵀ to the r largest singular values. For ties, NumPy's
+    SVD chooses a basis. The earlier keyword rank is an alias for r.
+    """
+    X = _array(x)
+    if X.ndim != 2:
         raise ValueError("low-rank projection requires a matrix")
-    if isinstance(rank, bool) or not isinstance(rank, (int, np.integer)) or not 0 <= rank <= min(x.shape):
-        raise ValueError("rank must be an integer in [0, min(shape)]")
-    u, s, vh = np.linalg.svd(x, full_matrices=False)
-    return (u[:, :rank] * s[:rank]) @ vh[:rank]
+    if r is not None and rank is not None:
+        raise TypeError("specify only one of r and rank")
+    r = rank if r is None else r
+    n, m = X.shape
+    if isinstance(r, bool) or not isinstance(r, (int, np.integer)) or not 0 <= r <= min(n, m):
+        raise ValueError("r must be an integer in [0, min(n, m)]")
+    if r == 0:
+        return np.zeros_like(X)
+    if r == min(n, m):
+        return X.copy()
+    U, sigma, V_T = np.linalg.svd(X, full_matrices=False)
+    return (U[:, :r] * sigma[:r]) @ V_T[:r]

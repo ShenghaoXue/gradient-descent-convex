@@ -27,10 +27,10 @@ class SubgradientDescent:
             run.initialize()
             run.record()
             while norm(run.grad) > self.tol and run.nit < self.max_iter:
-                w, subgrad = run.x, run.grad
-                alpha = step_value(self.step_size, run.nit, w, run.value, subgrad)
-                w_next = w - alpha * subgrad
-                run.accept(w_next, run.f(w_next), run.eval_grad(w_next), alpha)
+                t, w_t, g_t = run.nit, run.x, run.grad
+                mu_t = step_value(self.step_size, t, w_t, run.value, g_t)
+                w_next = w_t - mu_t * g_t
+                run.accept(w_next, run.f(w_next), run.eval_grad(w_next), mu_t)
                 run.record()
             if norm(run.grad) <= self.tol:
                 return run.finish("stationary", "Selected subgradient norm reached tolerance.")

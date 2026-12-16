@@ -1,4 +1,8 @@
-"""Linear CG recurrences and supplied conjugate directions."""
+"""Lecture 25. Minimize Phi(x) = 1/2 x.T A x - b.T x for symmetric positive definite A.
+
+The residual r_t = A x_t - b equals the gradient of Phi at x_t. P_t is
+the search direction. A suffix "_next" denotes the index t + 1.
+"""
 from dataclasses import dataclass
 import numpy as np
 from .validation import (configuration, initial_point, Run, norm, inner,
@@ -23,6 +27,22 @@ def _operator(A, b, dimension, run):
     return apply
 
 
+def _phi(x, Ax, b):
+    value = 0.5 * inner(x, Ax) - inner(b, x)
+    if not np.isfinite(value):
+        raise NonFiniteError('quadratic objective became nonfinite')
+    return value
+
+
+def _initialize(run, matvec, b):
+    Ax0 = matvec(run.x)
+    r0 = Ax0 - b
+    run.grad = r0
+    run.value = run.best_fun = _phi(run.x, Ax0, b)
+    run.residual = norm(r0)
+    run.record()
+
+
 @dataclass
 class ConjugateGradient:
     variant: str = 'v1'
@@ -34,10 +54,12 @@ class ConjugateGradient:
     average: bool = False
 
     def solve(self, A, b, x0=None, *, dimension=None):
-        """Solve SPD A x=b; stop at ||Ax-b|| <= max(tol,rtol*||b||).
+        """Solve SPD A x = b until ||Ax - b|| <= max(tol, rtol * ||b||).
 
-        Dense matrices are checked for symmetry, and every search direction
-        must have positive curvature. A callable requires explicit dimension;
+        Version 0 evaluates the gradient at each new point. Version 1 uses
+        a residual recurrence and checks the true residual before stopping.
+        Dense matrices are checked for symmetry and each search direction
+        must have positive curvature. A callable requires explicit dimension and
         the caller is responsible for its symmetry and positive definiteness.
         """
         configuration(self)
@@ -47,68 +69,62 @@ class ConjugateGradient:
         b = initial_point(b)
         if b.ndim != 1:
             raise ValueError('b must be a vector')
-        x = np.zeros_like(b) if x0 is None else initial_point(x0)
-        if x.shape != b.shape:
+        x0 = np.zeros_like(b) if x0 is None else initial_point(x0)
+        if x0.shape != b.shape:
             raise ValueError('x0 and b must have matching shapes')
-        run = Run(self, None, None, x)
+        run = Run(self, None, None, x0)
         matvec = _operator(A, b, dimension, run)
-        threshold = max(self.tol, self.rtol*norm(b))
+        threshold = max(self.tol, self.rtol * norm(b))
         try:
-            Ax = matvec(x)
-            run.grad = Ax - b
-            run.value = run.best_fun = .5 * inner(x, Ax) - inner(b, x)
-            run.residual = norm(run.grad)
-            run.record()
-            # Start with steepest descent, then build A-conjugate directions.
-            p = -run.grad
+            _initialize(run, matvec, b)
+            P_t = -run.grad  # P_0 = -r_0
             while run.residual > threshold and run.nit < self.max_iter:
-                grad = run.grad
-                Ap = matvec(p)
-                curvature = inner(p, Ap)
+                x_t, r_t = run.x, run.grad
+                AP_t = matvec(P_t)
+                curvature = inner(P_t, AP_t)
                 if not np.isfinite(curvature) or curvature <= 0:
-                    return run.finish('invalid_curvature', 'Nonpositive search curvature; CG requires an SPD operator.')
-                # CG orthogonality gives -grad.T @ p = grad.T @ grad in v1.
+                    return run.finish('invalid_curvature', 'CG requires positive search curvature.')
+
+                # Exact line search. In v1, orthogonality gives -r_t.T P_t = r_t.T r_t.
                 if self.variant == 'v0':
-                    alpha = -inner(grad, p) / curvature
+                    alpha_t = -inner(r_t, P_t) / curvature
                 else:
-                    grad_sq = inner(grad, grad)
-                    alpha = grad_sq / curvature
-                x_next = run.x + alpha * p
+                    r_t_sq = inner(r_t, r_t)
+                    alpha_t = r_t_sq / curvature
+                x_next = x_t + alpha_t * P_t
+
+                restart = False
                 if self.variant == 'v0':
                     Ax_next = matvec(x_next)
-                    grad_next = Ax_next - b
+                    r_next = Ax_next - b
                 else:
-                    grad_next = grad + alpha * Ap
-                    Ax_next = grad_next + b
-                value_next = .5 * inner(x_next, Ax_next) - inner(b, x_next)
-                if not np.isfinite(value_next):
-                    raise NonFiniteError('quadratic objective became nonfinite')
-                run.accept(x_next, value_next, grad_next, alpha)
-                run.residual = norm(grad_next)
+                    r_next = r_t + alpha_t * AP_t
+                    Ax_next = r_next + b
+                    # Roundoff can make the recursive residual too small.
+                    # Verify before recording the final point or restarting.
+                    if norm(r_next) <= threshold or run.nit + 1 == self.max_iter:
+                        Ax_next = matvec(x_next)
+                        r_next = Ax_next - b
+                        restart = True
+
+                phi_next = _phi(x_next, Ax_next, b)
+                run.accept(x_next, phi_next, r_next, alpha_t)
+                run.residual = norm(r_next)
                 run.record()
-                if run.residual <= threshold:
-                    # Verify the true residual before claiming convergence.
-                    actual_Ax = matvec(run.x)
-                    run.grad = actual_Ax - b
-                    run.residual = norm(run.grad)
-                    run.value = .5 * inner(run.x, actual_Ax) - inner(b, run.x)
-                    if run.residual <= threshold:
-                        return run.finish('converged', 'Absolute/relative true residual tolerance reached.')
-                    # Residual replacement: restart if recursive residual drifted.
-                    p = -run.grad
+                if run.residual <= threshold or run.nit == self.max_iter:
+                    break
+
+                if restart:
+                    P_t = -r_next
                     continue
                 if self.variant == 'v0':
-                    beta = inner(Ap, grad_next) / curvature
+                    # A is symmetric, so P_t.T A r_next = (A P_t).T r_next.
+                    beta_next = inner(AP_t, r_next) / curvature
                 else:
-                    beta = inner(grad_next, grad_next) / grad_sq
-                p = -grad_next + beta * p
+                    beta_next = inner(r_next, r_next) / r_t_sq
+                P_t = -r_next + beta_next * P_t
             if run.residual <= threshold:
-                return run.finish('converged', 'Absolute/relative residual tolerance reached.')
-            # Publish the actual residual, even after an exhausted budget.
-            actual_Ax = matvec(run.x)
-            run.grad = actual_Ax - b
-            run.residual = norm(run.grad)
-            run.value = .5 * inner(run.x, actual_Ax) - inner(b, run.x)
+                return run.finish('converged', 'Absolute/relative true residual tolerance reached.')
             return run.finish('max_iter', 'Maximum update budget reached.')
         except (NonFiniteError, OverflowError) as exc:
             return run.finish('nonfinite', str(exc))
@@ -117,59 +133,56 @@ class ConjugateGradient:
 def conjugate_directions(A, b, directions, x0=None, *, tol=1e-8,
                          max_iter=None, store_iterates=False, record_every=1,
                          check_conjugacy=True):
-    """Minimize .5*x.T A*x-b.T*x along supplied A-conjugate row vectors.
+    """Minimize Phi along supplied A-conjugate row vectors P_t.
 
-    Signed alpha is allowed: caller-supplied vectors need not face downhill.
-    Incomplete direction sets solve only over their span. Zero directions and
+    The line search allows signed alpha_t because P_t can point uphill.
+    Incomplete sets minimize over x0 + span(P_0, ..., P_{m-1}). Zero directions and
     non-conjugate direction sets (when checked) are rejected.
     """
     b = initial_point(b)
     if b.ndim != 1:
         raise ValueError('b must be a vector')
-    D = np.asarray(directions, dtype=float)
-    if D.ndim != 2 or D.shape[1] != b.size or not np.all(np.isfinite(D)):
+    P = np.asarray(directions, dtype=float)
+    if P.ndim != 2 or P.shape[1] != b.size or not np.all(np.isfinite(P)):
         raise ValueError('directions must be a finite (number_of_directions, dimension) array')
-    if D.shape[0] == 0 or np.any(np.linalg.norm(D, axis=1) == 0):
+    if P.shape[0] == 0 or np.any(np.linalg.norm(P, axis=1) == 0):
         raise ValueError('supply at least one nonzero direction')
-    solver = ConjugateGradient(max_iter=len(D) if max_iter is None else max_iter,
-                               tol=tol, rtol=0.,store_iterates=store_iterates,
+    solver = ConjugateGradient(max_iter=len(P) if max_iter is None else max_iter,
+                               tol=tol, rtol=0., store_iterates=store_iterates,
                                record_every=record_every)
     configuration(solver)
-    x = np.zeros_like(b) if x0 is None else initial_point(x0)
-    if x.shape != b.shape:
+    x0 = np.zeros_like(b) if x0 is None else initial_point(x0)
+    if x0.shape != b.shape:
         raise ValueError('x0 and b must have matching shapes')
-    run = Run(solver, None, None, x)
+    run = Run(solver, None, None, x0)
     matvec = _operator(A, b, None, run)
     try:
-        Ax = matvec(x)
-        run.grad = Ax - b
-        run.value = run.best_fun = .5 * inner(x, Ax) - inner(b, x)
-        run.residual = norm(run.grad)
-        run.record()
+        _initialize(run, matvec, b)
         if run.residual <= tol:
             return run.finish('converged', 'Gradient norm reached tolerance.')
-        AD = np.array([matvec(p) for p in D])
-        gram = D@AD.T
-        if np.any(np.diag(gram) <= 0):
-            return run.finish('invalid_curvature', 'Supplied directions have nonpositive curvature.')
+        AP = np.array([matvec(P_t) for P_t in P])
+        gram = P @ AP.T  # Entry (i, j) is P_i.T A P_j.
+        curvature = np.diag(gram)
+        if not np.all(np.isfinite(curvature)) or np.any(curvature <= 0):
+            return run.finish('invalid_curvature', 'Supplied directions require finite positive curvature.')
         if check_conjugacy:
-            scaled = gram/np.sqrt(np.outer(np.diag(gram),np.diag(gram)))
-            if not np.allclose(scaled, np.eye(len(D)), atol=1e-9, rtol=1e-9):
+            norms = np.sqrt(curvature)
+            scaled = gram / np.outer(norms, norms)
+            if not np.allclose(scaled, np.eye(len(P)), atol=1e-9, rtol=1e-9):
                 raise ValueError('directions are not A-conjugate')
-        for p, Ap in zip(D[:solver.max_iter], AD[:solver.max_iter]):
+        for t, P_t in enumerate(P[:solver.max_iter]):
+            x_t, r_t = run.x, run.grad
+            alpha_t = -inner(r_t, P_t) / curvature[t]
+            x_next = x_t + alpha_t * P_t
+            Ax_next = matvec(x_next)
+            r_next = Ax_next - b
+            phi_next = _phi(x_next, Ax_next, b)
+            run.accept(x_next, phi_next, r_next, alpha_t)
+            run.residual = norm(r_next)
+            run.record()
             if run.residual <= tol:
                 return run.finish('converged', 'Gradient norm reached tolerance.')
-            alpha = -inner(run.grad, p) / inner(p, Ap)
-            x_next = run.x + alpha * p
-            Ax_next = matvec(x_next)
-            grad_next = Ax_next - b
-            value_next = .5 * inner(x_next, Ax_next) - inner(b, x_next)
-            run.accept(x_next, value_next, grad_next, alpha)
-            run.residual = norm(grad_next)
-            run.record()
-        if run.residual <= tol:
-            return run.finish('converged', 'Gradient norm reached tolerance.')
-        return run.finish('max_iter' if solver.max_iter < len(D) else 'directions_exhausted',
-                          'Supplied direction/update budget exhausted; full gradient tolerance not reached.')
+        return run.finish('max_iter' if solver.max_iter < len(P) else 'directions_exhausted',
+                          'Supplied directions or update budget exhausted before convergence.')
     except (NonFiniteError, OverflowError) as exc:
         return run.finish('nonfinite', str(exc))

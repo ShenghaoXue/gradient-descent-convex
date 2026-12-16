@@ -25,6 +25,7 @@ Use Python 3.10 or later:
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[notebooks]'
+python -m unittest discover -s tests -v
 python examples/quadratics.py
 ```
 
@@ -32,10 +33,11 @@ python examples/quadratics.py
 import numpy as np
 from gradient_descent_convex import GradientDescent, Quadratic
 
-problem = Quadratic(np.diag([1.0, 4.0]), np.ones(2))
-result = GradientDescent(step_size=0.2, max_iter=1000).minimize(
-    problem.fun, problem.grad, np.zeros(2)
-)
+A, b = np.diag([1.0, 4.0]), np.ones(2)
+problem = Quadratic(A, b)
+x0 = np.zeros(2)
+mu = 1 / 4  # 1 / lambda_max(A)
+result = GradientDescent(step_size=mu).minimize(problem.fun, problem.grad, x0)
 print(result.x, result.status, result.fun)  # approximately [1, 0.25]
 ```
 
@@ -44,6 +46,22 @@ print(result.x, result.status, result.fun)  # approximately [1, 0.25]
 provides the NumPy package and examples without plots. Pandas, SciPy,
 scikit-learn, and PyTorch are not required. Dependency ranges are not an
 environment lock; see [requirements and recorded environments](docs/reproducibility.md).
+
+## Reading the updates
+
+The [notation table](docs/theory.md) maps DSC 123A / MATH 173A symbols to
+the solver variables. At update `t`, `x_t` is the current point, `grad_t` its
+gradient and `x_next` the proposed iterate. Configure a fixed step with
+`step_size=mu` and momentum with `momentum=beta`.
+
+For `GradientDescent(line_search="armijo")`, each search starts at `mu0=1`.
+Lecture 13's example uses `beta=0.8` to reduce the step and `gamma=0.5`
+to test sufficient decrease. These are now the defaults. Linear CG uses
+its own exact step `alpha_t` along `P_t`, with residual `r_t = A @ x_t - b`.
+
+The [lecture checks](tests/test_lecture_updates.py) compare intermediate
+iterates, step sizes, conjugacy and projections against worked examples.
+They require only the installed package and NumPy.
 
 ## Combined notebook
 

@@ -16,16 +16,17 @@ class GradientDescent:
     average: bool = False
 
     def minimize(self, fun, grad, x0):
-        """Take steps of size alpha along the negative gradient of fun."""
+        """Use x_next = x_t - mu_t * grad_t (Lectures 7 and 13)."""
         configuration(self)
         run = Run(self, fun, grad, initial_point(x0))
         try:
             run.initialize()
             run.record()
             while norm(run.grad) > self.tol and run.nit < self.max_iter:
-                alpha = select_step(self, run)
-                x_next = run.x - alpha * run.grad
-                run.accept(x_next, run.f(x_next), run.eval_grad(x_next), alpha)
+                x_t, grad_t = run.x, run.grad
+                mu_t = select_step(self, run)
+                x_next = x_t - mu_t * grad_t
+                run.accept(x_next, run.f(x_next), run.eval_grad(x_next), mu_t)
                 run.record()
             if norm(run.grad) <= self.tol:
                 return run.finish('converged', 'Gradient norm reached tolerance.')

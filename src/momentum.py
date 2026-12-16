@@ -1,4 +1,9 @@
-"""Heavy-ball momentum and the lookahead-gradient Nesterov update."""
+"""Heavy ball and Nesterov acceleration from Lectures 23–24, sections 2–3.
+
+``step_size`` supplies mu_t and ``momentum`` supplies beta. The first update
+in the handout uses t = 1 with x_0 = x_1. As in the course notes (14.2–14.3),
+we shift indices to x_{-1} = x_0 so histories and schedules start at t = 0.
+"""
 from dataclasses import dataclass
 from .validation import configuration, initial_point, Run, norm, NonFiniteError, step_value
 
@@ -6,23 +11,25 @@ from .validation import configuration, initial_point, Run, norm, NonFiniteError,
 def _minimize(solver, fun, grad, x0, lookahead):
     configuration(solver)
     run = Run(solver, fun, grad, initial_point(x0))
-    previous = run.x.copy()
+    beta = solver.momentum
+    x_prev = run.x
     try:
         run.initialize()
         run.record()
         while norm(run.grad) > solver.tol and run.nit < solver.max_iter:
-            y = run.x + solver.momentum * (run.x - previous)
+            t, x_t, grad_t = run.nit, run.x, run.grad
             if lookahead:
-                grad_y = run.eval_grad(y)
-                # Callable schedules receive the point where the gradient is taken.
-                value_y = run.f(y) if callable(solver.step_size) else run.value
-                alpha = step_value(solver.step_size, run.nit, y, value_y, grad_y)
-                x_next = y - alpha * grad_y
+                y_t = x_t + beta * (x_t - x_prev)
+                grad_y_t = run.eval_grad(y_t)
+                # Only a callable schedule needs the objective at y_t.
+                f_y_t = run.f(y_t) if callable(solver.step_size) else None
+                mu_t = step_value(solver.step_size, t, y_t, f_y_t, grad_y_t)
+                x_next = y_t - mu_t * grad_y_t
             else:
-                alpha = step_value(solver.step_size, run.nit, run.x, run.value, run.grad)
-                x_next = y - alpha * run.grad
-            previous = run.x.copy()
-            run.accept(x_next, run.f(x_next), run.eval_grad(x_next), alpha)
+                mu_t = step_value(solver.step_size, t, x_t, run.value, grad_t)
+                x_next = x_t - mu_t * grad_t + beta * (x_t - x_prev)
+            x_prev = x_t
+            run.accept(x_next, run.f(x_next), run.eval_grad(x_next), mu_t)
             run.record()
         if norm(run.grad) <= solver.tol:
             return run.finish('converged', 'Gradient norm reached tolerance.')
@@ -33,6 +40,8 @@ def _minimize(solver, fun, grad, x0, lookahead):
 
 @dataclass
 class HeavyBall:
+    """Take a gradient step at x_t and add beta times the last displacement."""
+
     step_size: object = .01
     momentum: float = .9
     max_iter: int = 1000
@@ -47,6 +56,8 @@ class HeavyBall:
 
 @dataclass
 class Nesterov:
+    """Extrapolate to y_t and take a gradient step from y_t."""
+
     step_size: object = .01
     momentum: float = .9
     max_iter: int = 1000

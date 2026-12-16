@@ -22,10 +22,12 @@ def run():
     """Compare solvers and return their reports and optimization results."""
     common = dict(max_iter=20000, tol=1e-8)
     x0 = np.array([-1.2, 1.])
+    # HW5 uses these particular parameters in the Lecture 13 Armijo test.
+    armijo_gd = dict(mu0=1., beta=.5, gamma=.2)
     runs = {
         "Full Newton": Newton(**common).minimize(fun, grad, x0, hess=hess),
         "Fixed GD (0.001)": GradientDescent(step_size=.001, **common).minimize(fun, grad, x0),
-        "Armijo GD": GradientDescent(line_search="armijo", line_search_options={"initial_step": 1., "shrink": .5, "c": .2}, **common).minimize(fun, grad, x0),
+        "Armijo GD": GradientDescent(line_search="armijo", line_search_options=armijo_gd, **common).minimize(fun, grad, x0),
     }
     report = {name: {"updates": r.nit, "value": r.fun, "distance_to_1_1": float(np.linalg.norm(r.x-1)),
                      "gradient_norm": r.history[-1].grad_norm, "seconds": r.elapsed_time,

@@ -13,27 +13,29 @@ class Newton:
     average: bool = False
 
     def minimize(self, fun, grad, x0, *, hess):
-        """Solve H p = -g and take the full step x_next = x + p.
+        """Solve H_t p_t = -grad_t and set x_next = x_t + p_t.
 
+        Lectures 21–22, §6 use H_t = ∇²f(x_t) and grad_t = ∇f(x_t).
         A singular Hessian stops the run. The objective may increase.
         """
         configuration(self)
-        x = initial_point(x0)
-        if x.ndim != 1:
+        x0 = initial_point(x0)
+        if x0.ndim != 1:
             raise ValueError('Newton requires vector iterates')
-        run = Run(self, fun, grad, x)
+        run = Run(self, fun, grad, x0)
         try:
             run.initialize()
             run.record()
             while norm(run.grad) > self.tol and run.nit < self.max_iter:
+                x_t, grad_t = run.x, run.grad
                 run.nhev += 1
-                H = finite_array(hess(run.x), (x.size, x.size), 'Hessian')
+                H_t = finite_array(hess(x_t), (x_t.size, x_t.size), 'Hessian')
                 try:
-                    direction = np.linalg.solve(H, -run.grad)
-                    finite_array(direction, run.x.shape, 'Newton direction')
+                    p_t = np.linalg.solve(H_t, -grad_t)
+                    finite_array(p_t, x_t.shape, 'Newton direction')
                 except np.linalg.LinAlgError:
                     return run.finish('singular_hessian', 'Hessian solve failed; no fallback or regularization was applied.')
-                x_next = run.x + direction
+                x_next = x_t + p_t
                 run.accept(x_next, run.f(x_next), run.eval_grad(x_next), 1.0)
                 run.record()
             if norm(run.grad) <= self.tol:

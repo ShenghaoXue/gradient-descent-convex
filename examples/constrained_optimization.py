@@ -12,30 +12,33 @@ from gradient_descent_convex import (
 def run():
     """Compute constrained examples and return reports and solver results."""
     box = Quadratic([[2., -1.], [-1., 2.]], [4., 4.], constant=8.)
-    result = ProjectedGradientDescent(step_size=.001, max_iter=175, tol=1e-12, store_iterates=True).minimize(
+    mu = .001
+    result = ProjectedGradientDescent(step_size=mu, max_iter=175, tol=1e-12, store_iterates=True).minimize(
         box.fun, box.grad, [.5, .5], project=project_box)
     np.testing.assert_allclose(result.x, [1., 1.], atol=0)
     iterations = np.array([h.iteration for h in result.history])
-    expected = np.minimum(1., 4-3.5*.999**iterations)
+    expected = np.minimum(1., 4 - 3.5 * (1 - mu)**iterations)
     np.testing.assert_allclose(result.iterates, np.column_stack((expected, expected)), atol=1e-13)
     runs = {"Convex box": result}
-    target = np.array([2., -3., .5, 1.])
+    target = np.array([1., 2., -3., 4.])  # Lecture 27, §5.2
     square_fun = lambda x: .5 * np.sum((x-target)**2)
     square_grad = lambda x: x-target
     projections = {
         "Convex unit ball": (project_ball, True),
-        "Convex x[1]>=0 halfspace": (lambda x: project_coordinate_halfspace(x, index=1), True),
+        "Convex halfspace x_3 >= 0": (lambda x: project_coordinate_halfspace(x, index=2), True),
         "Nonconvex unit sphere": (project_sphere, False),
-        "Nonconvex two-sparse set": (lambda x: project_sparse(x, 2), False),
+        "Nonconvex two-sparse set": (lambda x: project_sparse(x, s=2), False),
     }
     for name, (projection, convex) in projections.items():
         runs[name] = ProjectedGradientDescent(step_size=.5, max_iter=500, tol=1e-9).minimize(
             square_fun, square_grad, np.zeros(4), project=projection, convex=convex)
         np.testing.assert_allclose(projection(runs[name].x), runs[name].x, atol=1e-12)
-    matrix = np.diag([4., 2., 1.])
+    np.testing.assert_allclose(runs["Convex halfspace x_3 >= 0"].x, [1., 2., 0., 4.])
+    np.testing.assert_allclose(runs["Nonconvex two-sparse set"].x, [0., 0., -3., 4.])
+    M = np.diag([4., 2., 1.])
     runs["Nonconvex rank-one matrices"] = ProjectedGradientDescent(step_size=.5, max_iter=500, tol=1e-9).minimize(
-        lambda x: .5*np.sum((x-matrix)**2), lambda x: x-matrix,
-        np.zeros((3, 3)), project=lambda x: project_low_rank(x, 1), convex=False)
+        lambda X: .5 * np.sum((X - M)**2), lambda X: X - M,
+        np.zeros((3, 3)), project=lambda X: project_low_rank(X, r=1), convex=False)
     assert np.linalg.matrix_rank(runs["Nonconvex rank-one matrices"].x) <= 1
     report = {name: {"solution": r.x.tolist(), "value": r.fun, "updates": r.nit,
                      "projected_mapping_norm": r.history[-1].projected_grad_norm,

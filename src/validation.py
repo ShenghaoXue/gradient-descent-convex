@@ -35,10 +35,11 @@ def configuration(solver):
             raise ValueError('momentum must be in [0, 1)')
 
 
-def step_value(rule, iteration, x, value, grad):
-    step = rule(iteration, x, value, grad) if callable(rule) else rule
-    positive_scalar(step, 'step_size')
-    return float(step)
+def step_value(rule, t, x_t, f_t, grad_t):
+    """Evaluate a constant or scheduled step at the gradient evaluation point."""
+    mu_t = rule(t, x_t, f_t, grad_t) if callable(rule) else rule
+    positive_scalar(mu_t, 'step_size')
+    return float(mu_t)
 
 
 def norm(x):
@@ -59,7 +60,7 @@ def finite_array(value, shape, name):
 
 
 class Run:
-    """Record accepted updates; optional averages use x0 through x_(nit-1).
+    """Record accepted updates; optional averages use x^(0) through x^(nit-1).
 
     ``iterates`` stores only the points recorded in ``history``. Evaluation
     counters include rejected line-search trials and stopping diagnostics.
@@ -147,12 +148,12 @@ def select_step(solver, run):
     """Choose the step size for gradient descent."""
     if solver.line_search is None:
         return step_value(solver.step_size, run.nit, run.x, run.value, run.grad)
-    direction = -run.grad
+    p_t = -run.grad
     if solver.line_search == 'armijo':
-        return armijo_backtracking(run.trial_f, run.x, direction, run.grad,
+        return armijo_backtracking(run.trial_f, run.x, p_t, run.grad,
                                    f0=run.value, **solver.line_search_options)
     if callable(solver.line_search):
-        alpha = solver.line_search(run.trial_f, run.x, direction, run.grad, run.value)
-        positive_scalar(alpha, 'line-search step')
-        return float(alpha)
+        mu_t = solver.line_search(run.trial_f, run.x, p_t, run.grad, run.value)
+        positive_scalar(mu_t, 'line-search step')
+        return float(mu_t)
     raise ValueError("line_search must be None, 'armijo', or callable")

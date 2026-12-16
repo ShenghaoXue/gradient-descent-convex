@@ -23,14 +23,15 @@ def run(data=None):
         source = "generated ellipse; seed=123"
     if points.ndim != 2 or points.shape[1] != 2:
         raise ValueError("ellipse data must contain two columns: x,y")
-    design = points**2
-    objective = LeastSquares(design, np.ones(len(points)))
+    X = points**2
+    objective = LeastSquares(X, np.ones(len(points)))
     # LeastSquares uses a mean half loss; multiply by 2N to obtain a sum of squares.
     fun = lambda w: 2 * len(points) * objective.fun(w)
     grad = lambda w: 2 * len(points) * objective.grad(w)
-    eta = 1 / (2 * np.linalg.norm(design.T @ design, 2))
-    result = GradientDescent(step_size=eta, tol=1e-8, max_iter=100000).minimize(fun, grad, np.zeros(2))
-    reference = np.linalg.lstsq(design, np.ones(len(points)), rcond=None)[0]
+    L = 2 * np.linalg.norm(X.T @ X, 2)
+    mu = 1 / L
+    result = GradientDescent(step_size=mu, tol=1e-8, max_iter=100000).minimize(fun, grad, np.zeros(2))
+    reference = np.linalg.lstsq(X, np.ones(len(points)), rcond=None)[0]
     np.testing.assert_allclose(result.x, reference, atol=1e-9)
     report = {"data": source, "coefficients": result.x.tolist(), "sum_squared_residual": result.fun,
               "updates": result.nit, "status": result.status, "seconds": result.elapsed_time}

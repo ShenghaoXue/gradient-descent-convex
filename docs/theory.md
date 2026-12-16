@@ -1,13 +1,25 @@
 # Optimization theory
 
-This guide connects the implemented optimization methods to their mathematical
-assumptions, convergence rates, and limits. A numerical run illustrates a theorem;
-it does not establish its assumptions. Unless stated otherwise, norms are
-Euclidean for vectors, spectral for linear operators, and Frobenius for matrix
-iterates. Write $`g_k=\nabla f(x_k)`$, $`H_k=\nabla^2 f(x_k)`$, and
-$`f^\star=f(x^\star)`$ when a minimizer $`x^\star`$ exists. Unconstrained global
-rates assume the stated properties on $`\mathbb R^n`$; local results and
-constraints are identified explicitly.
+This guide connects the algorithms to the numbered DSC 123A / MATH 173A lecture
+handouts. The implementation uses zero-based update counts. The following
+notation applies throughout.
+
+| Handout | Code | Meaning |
+| --- | --- | --- |
+| $`x^{(t)}, x^{(t+1)}`$ | `x_t`, `x_next` | Current and next iterates |
+| $`\nabla f(x^{(t)}), \nabla^2 f(x^{(t)})`$ | `grad_t`, `H_t` | Gradient and Hessian |
+| $`\mu^{(t)}`$ | `mu_t` | Step size for GD, projected GD or momentum. GD also supports a line search. |
+| $`\beta,\gamma`$ | `beta`, `gamma` | Armijo reduction factor and sufficient-decrease constant (Lecture 13) |
+| $`\Pi_\Omega`$ | `project` | A closest point in the feasible set (Lectures 17–18) |
+| $`p_t`$ | `p_t` | Full Newton displacement solving $`H_t p_t=-\nabla f(x^{(t)})`$ (Lectures 21–22) |
+| $`\beta`$ | `beta` | Momentum coefficient supplied by `momentum` (Lectures 23–24) |
+| $`r_t,P_t,AP_t,\alpha_t,\beta_{t+1}`$ | `r_t`, `P_t`, `AP_t`, `alpha_t`, `beta_next` | CG residual, direction, product, exact step and direction coefficient (Lecture 25) |
+
+Write $`H_t=\nabla^2 f(x^{(t)})`$ and
+$`f^\star=f(x^\star)`$ when a minimizer exists. Norms are Euclidean for
+vectors, spectral for linear operators, and Frobenius for matrix iterates.
+Global rates assume the stated properties throughout $`\mathbb R^n`$ unless
+a domain is specified.
 
 | Theory | Implementation | Demonstration |
 | --- | --- | --- |
@@ -25,7 +37,12 @@ criteria, and recorded numerical evidence.
 
 ## Convexity, optimality, and smoothness
 
-Write $`R=\|x_0-x^\star\|`$, and use distinct constants $`L`$ for smoothness, $`G`$ for bounded subgradients, and $`\mu`$ for strong convexity or the PL inequality. Feasible points satisfy the specified constraint set $`C`$; convex combinations of feasible points remain feasible when $`C`$ is convex, and intersections of convex sets are convex.
+Let $`R`$ bound $`\|x^{(0)}-x^\star\|`$. The lectures use $`L`$ for the
+Lipschitz constant of the objective in Lecture 10 and of its gradient in
+Lecture 12. Each bound below specifies which applies. Lectures 26–27 use
+$`c`$ for strong convexity or the PL inequality. A convex feasible set
+$`\Omega`$ contains every convex combination of its points. Intersections
+of convex sets are convex.
 
 For a scalar function, the gradient collects first partial derivatives and the Hessian collects second partial derivatives. For $`C^2`$ maps $`F:\mathbb R^n\to\mathbb R^m`$ and $`h:\mathbb R^m\to\mathbb R`$, with Jacobian $`(J_F)_{ij}=\partial F_i/\partial x_j`$, the chain rules are
 
@@ -61,11 +78,11 @@ f(y)\ge f(x)+\nabla f(x)^\top(y-x).
 For twice continuously differentiable $`f`$ on an open convex domain, convexity is equivalent to $`\nabla^2f(x)\succeq0`$ everywhere. Strong convexity replaces the first-order bound by
 
 ```math
-f(y)\ge f(x)+\nabla f(x)^\top(y-x)+\frac{\mu}{2}\|y-x\|^2,
-\qquad \mu\gt 0,
+f(y)\ge f(x)+\nabla f(x)^\top(y-x)+\frac{c}{2}\|y-x\|^2,
+\qquad c\gt 0,
 ```
 
-or, equivalently in the $`C^2`$ case, $`\nabla^2f(x)\succeq\mu I`$. Strict convexity makes the convex-combination inequality strict for distinct points and $`0\lt t\lt 1`$; it gives at most one minimizer, but does not by itself ensure existence. Strong convexity implies strict convexity. Every local minimizer of a convex objective on a convex feasible set is global.
+or, equivalently in the $`C^2`$ case, $`\nabla^2f(x)\succeq c I`$. Strict convexity makes the convex-combination inequality strict for distinct points and $`0\lt t\lt 1`$; it gives at most one minimizer, but does not by itself ensure existence. Strong convexity implies strict convexity. Every local minimizer of a convex objective on a convex feasible set is global.
 
 Continuity on a nonempty compact feasible set guarantees an attained minimum.
 A differentiable strongly convex function on all of $`\mathbb R^n`$ also attains
@@ -79,46 +96,46 @@ An $`L`$-smooth function satisfies $`\|\nabla f(x)-\nabla f(y)\|\le L\|x-y\|`$. 
 f(y)\le f(x)+\nabla f(x)^\top(y-x)+\frac L2\|y-x\|^2.
 ```
 
-For $`C^2`$ functions on an open convex domain, $`L`$-smoothness is equivalent to $`\|\nabla^2f(x)\|_2\le L`$ throughout the domain. Convexity additionally gives $`0\preceq\nabla^2f(x)\preceq LI`$. A $`G`$-Lipschitz objective instead satisfies $`|f(x)-f(y)|\le G\|x-y\|`$. On the full space, this bounds gradient norms for differentiable functions and all subgradient norms for convex functions.
+For $`C^2`$ functions on an open convex domain, $`L`$-smoothness is equivalent to $`\|\nabla^2f(x)\|_2\le L`$ throughout the domain. Convexity additionally gives $`0\preceq\nabla^2f(x)\preceq LI`$. An $`L`$-Lipschitz objective instead satisfies $`|f(x)-f(y)|\le L\|x-y\|`$. On the full space, this bounds gradient norms for differentiable functions and all subgradient norms for convex functions.
 
 ## Gradient descent and its convergence guarantees
 
-`GradientDescent` uses the Euclidean update
+`GradientDescent` uses the Euclidean update from Lecture 7
 
 ```math
-x_{k+1}=x_k-\eta g_k.
+x^{(t+1)}=x^{(t)}-\mu^{(t)}\nabla f(x^{(t)}).
 ```
 
-Equivalently, it minimizes the quadratic surrogate $`f(x_k)+g_k^\top s+\|s\|^2/(2\eta)`$ over $`s`$. Its isotropic curvature $`I/\eta`$ approximates the Hessian; the descent lemma makes this surrogate an upper bound when $`\eta\le1/L`$.
+For a constant step $`\mu`$, GD minimizes the quadratic surrogate $`f(x^{(t)})+\nabla f(x^{(t)})^\top s+\|s\|^2/(2\mu)`$ over $`s`$. Its isotropic curvature $`I/\mu`$ approximates the Hessian; the descent lemma makes this surrogate an upper bound when $`\mu\le1/L`$.
 
 Substitution into the descent lemma yields
 
 ```math
-f(x_{k+1})\le f(x_k)-\eta\left(1-\frac{L\eta}{2}\right)\|g_k\|^2.
+f(x^{(t+1)})\le f(x^{(t)})-\mu\left(1-\frac{L\mu}{2}\right)\|\nabla f(x^{(t)})\|^2.
 ```
 
-Thus $`0\lt \eta\lt 2/L`$ gives strict descent when $`g_k\ne0`$. The following bounds use the simpler range $`0\lt \eta\le1/L`$.
+Thus $`0\lt \mu\lt 2/L`$ gives strict descent when $`\nabla f(x^{(t)})\ne0`$. The following bounds use the simpler range $`0\lt \mu\le1/L`$.
 
-**Convex objectives.** If $`f`$ is convex, $`L`$-smooth, and has a minimizer, then for $`k\ge1`$,
+**Convex objectives.** If $`f`$ is convex, $`L`$-smooth, and has a minimizer, then for $`t\ge1`$,
 
 ```math
-f(x_k)-f^\star\le\frac{R^2}{2\eta k}.
+f(x^{(t)})-f^\star\le\frac{R^2}{2\mu t}.
 ```
 
 The proof combines convexity, smoothness, and the squared-distance identity to obtain
 
 ```math
-f(x_{j+1})-f^\star\le
-\frac{\|x_j-x^\star\|^2-\|x_{j+1}-x^\star\|^2}{2\eta}.
+f(x^{(s+1)})-f^\star\le
+\frac{\|x^{(s)}-x^\star\|^2-\|x^{(s+1)}-x^\star\|^2}{2\mu}.
 ```
 
-Summing telescopes the distances; monotonicity bounds the last objective gap by the average of the preceding gaps. At $`\eta=1/L`$, the rate is $`LR^2/(2k)`$.
+Summing telescopes the distances; monotonicity bounds the last objective gap by the average of the preceding gaps. At $`\mu=1/L`$, the rate is $`LR^2/(2t)`$.
 
 **Nonconvex objectives.** Convexity is unnecessary for a stationarity bound. If $`f`$ is $`L`$-smooth and bounded below by a finite $`f_{\inf}`$, summing sufficient decrease gives
 
 ```math
-\min_{0\le j\lt k}\|\nabla f(x_j)\|^2
-\le\frac{2(f(x_0)-f_{\inf})}{\eta k}.
+\min_{0\le s\lt t}\|\nabla f(x^{(s)})\|^2
+\le\frac{2(f(x^{(0)})-f_{\inf})}{\mu t}.
 ```
 
 Reaching a gradient norm at most $`\varepsilon`$ therefore takes $`O(\varepsilon^{-2})`$ iterations under these assumptions. A small gradient can occur near a minimum, maximum, or saddle; this bound does not establish a global minimum or convergence of the iterates themselves.
@@ -126,189 +143,258 @@ Reaching a gradient norm at most $`\varepsilon`$ therefore takes $`O(\varepsilon
 **Strong convexity and the Polyak–Łojasiewicz inequality.** Strong convexity implies the PL condition
 
 ```math
-\frac12\|\nabla f(x)\|^2\ge\mu(f(x)-f^\star).
+\frac12\|\nabla f(x)\|^2\ge c(f(x)-f^\star).
 ```
 
 Combining this condition directly with sufficient decrease gives
 
 ```math
-f(x_k)-f^\star\le(1-\mu\eta)^k(f(x_0)-f^\star),
-\qquad 0\lt \eta\le1/L.
+f(x^{(t)})-f^\star\le(1-\mu c)^t(f(x^{(0)})-f^\star),
+\qquad 0\lt \mu\le1/L.
 ```
 
-At $`\eta=1/L`$, the factor is $`1-\mu/L`$; the condition number $`\kappa=L/\mu`$ measures the resulting difficulty. PL is weaker than strong convexity: it allows nonunique minimizers and even some nonconvex objectives, while ensuring that every stationary point is globally optimal.
+At $`\mu=1/L`$, the factor is $`1-c/L`$; the condition number $`\kappa=L/c`$ measures the resulting difficulty. PL is weaker than strong convexity: it allows nonunique minimizers and even some nonconvex objectives, while ensuring that every stationary point is globally optimal.
 
-Rank-deficient least squares provides a convex PL example without strong convexity; its constant is derived below. A nonconvex example is $`f(x)=x^2+2\sin^2x`$: it satisfies PL with $`\mu=1/24`$, yet $`f''(\pi/2)=-2`$. To see the PL bound, use $`f(x)\le3x^2`$ and $`|f'(x)|\ge|x|/2`$: for $`|x|\le\pi/2`$ the sine term has the same sign as $`x`$, while outside that interval $`2|x|-2\ge|x|/2`$. Existence of a minimizer and valid constants must be checked for the actual objective; they do not follow from a solver's stopping status.
+Rank-deficient least squares provides a convex PL example without strong convexity; its constant is derived below. A nonconvex example is $`f(x)=x^2+2\sin^2x`$: it satisfies PL with $`c=1/24`$, yet $`f''(\pi/2)=-2`$. To see the PL bound, use $`f(x)\le3x^2`$ and $`|f'(x)|\ge|x|/2`$: for $`|x|\le\pi/2`$ the sine term has the same sign as $`x`$, while outside that interval $`2|x|-2\ge|x|/2`$. Existence of a minimizer and valid constants must be checked for the actual objective; they do not follow from a solver's stopping status.
 
-For an SPD quadratic with eigenvalues in $`[\mu,L]`$, GD has the exact error recurrence
+For an SPD quadratic, let $`e^{(t)}=x^{(t)}-x^\star`$. With eigenvalues in $`[c,L]`$, GD has the exact error recurrence
 
 ```math
-e_{k+1}=(I-\eta A)e_k,\qquad
-\|e_k\|\le\left(\max_i|1-\eta\lambda_i(A)|\right)^k\|e_0\|.
+e^{(t+1)}=(I-\mu A)e^{(t)},\qquad
+\|e^{(t)}\|\le\left(\max_i|1-\mu\lambda_i(A)|\right)^t\|e^{(0)}\|.
 ```
 
-The best constant step for the worst-case spectrum in $`[\mu,L]`$ is $`\eta=2/(L+\mu)`$,
+The best constant step for the worst-case spectrum in $`[c,L]`$ is $`\mu=2/(L+c)`$,
 giving $`(\kappa-1)/(\kappa+1)`$. This quadratic calculation explains the
 slowing effect of poor conditioning and provides a baseline for momentum and CG.
 
 ## Step selection
 
-Gradient descent follows $`p=-g`$, which satisfies $`g^\top p=-\|g\|^2`$. For a nonzero gradient this is a strict descent direction. The solver accepts a fixed step size, a step schedule, or a line search.
-
 ### Armijo backtracking
 
-Given a strict descent direction $`g^\top p\lt 0`$, Armijo accepts a trial step when
+Lecture 13 starts each search with $`\mu=1`$. For a descent direction
+$`p`$ at $`x`$ and $`0\lt\gamma\lt1`$, accept the first trial satisfying
 
 ```math
-f(x+\alpha p)\le f(x)+c\alpha g^\top p,
-\qquad 0\lt c\lt 1.
+f(x+\mu p)\le f(x)+\gamma\mu\nabla f(x)^\top p.
 ```
 
-Differentiability and strict descent ensure acceptance for sufficiently small $`\alpha\gt 0`$. Backtracking starts each search at $`\alpha_0\gt 0`$ and repeatedly multiplies by $`\rho\in(0,1)`$. For $`p=-g`$ and $`L`$-smooth $`f`$, every step at most $`2(1-c)/L`$ is acceptable, so the ideal search returns
+If the test fails, set $`\mu\leftarrow\beta\mu`$ with $`0\lt\beta\lt1`$
+and try the same direction again. For GD, $`p=-\nabla f(x)`$, so the
+right-hand side is $`f(x)-\gamma\mu\|\nabla f(x)\|^2`$.
+After acceptance GD uses $`\mu^{(t)}=\mu`$.
+
+The defaults `mu0=1`, `beta=0.8` and `gamma=0.5` reproduce Lecture 13, §4.
+For $`f(x)=(x_1-1)^4+(x_1+x_2-1)^2`$ at the origin, the test becomes
+$`(6\mu-1)^4+(8\mu-1)^2\le 2-20\mu`$. The first accepted step is
+$`0.8^{11}`$, giving $`x^{(1)}=0.8^{11}(6,2)`$.
+The homework comparisons can choose different values through
+`line_search_options`.
+
+Differentiability and strict descent guarantee acceptance for sufficiently
+small positive steps. For GD on an $`L`$-smooth objective, the descent
+lemma guarantees acceptance for $`\mu\le 2(1-\gamma)/L`$. A search
+starting at $`\mu_0`$ with no numerical limits therefore returns
 
 ```math
-\alpha_k\ge\underline\alpha
-=\min\left\{\alpha_0,\frac{2\rho(1-c)}L\right\}.
+\mu^{(t)}\ge\underline{\mu}
+=\min\left\{\mu_0,\frac{2\beta(1-\gamma)}{L}\right\}.
 ```
 
-For lower-bounded $`f`$, this gives $`\min_{j\lt k}\|g_j\|^2\le(f(x_0)-f_{\inf})/(c\underline\alpha k)`$. If $`f`$ is also convex and $`c=1/2`$, the distance-telescoping argument gives
+For a lower bound $`f_{\inf}`$, summing the decrease gives
+$`\min_{0\le s\lt t}\|\nabla f(x^{(s)})\|^2\le(f(x^{(0)})-f_{\inf})/(\gamma\underline{\mu}t)`$.
+For convex, $`L`$-smooth $`f`$ with a minimizer, $`\gamma=1/2`$ and $`\mu_0=1`$,
+Lecture 13, Theorem 5.1 gives
 
 ```math
-f(x_k)-f^\star\le\frac{R^2}{2\underline\alpha k},
-\qquad \underline\alpha=\min\{\alpha_0,\rho/L\}.
+f(x^{(t)})-f^\star\le\frac{R^2}{2t\min\{1,\beta/L\}},\qquad t\ge1.
 ```
 
-`armijo_backtracking` defaults to `c=1e-4`, so this particular convex constant is not its default guarantee. It rejects nonfinite trial objectives and has finite `max_backtracks` and `min_step` limits; reaching those limits raises `LineSearchError`. A zero or non-descent direction is rejected before searching.
+GD stops at a zero gradient. The standalone search requires a
+strict descent direction, rejects nonfinite trials and raises `LineSearchError`
+if `max_backtracks` or `min_step` prevents a successful trial.
 
 ## Subgradient methods and averaging
 
-A subgradient $`g\in\partial f(x)`$ of a convex function satisfies $`f(y)\ge f(x)+g^\top(y-x)`$ for all $`y`$. The [hinge-loss SVM example](../examples/svm.py) uses $`x_{k+1}=x_k-\eta_k g_k`$. Its objective values need not decrease at each iteration.
+For convex $`f`$, a subgradient $`g_t\in\partial f(x^{(t)})`$ satisfies
+$`f(y)\ge f(x^{(t)})+g_t^\top(y-x^{(t)})`$ for all $`y`$. The
+[hinge-loss SVM example](../examples/svm.py) uses
+$`w^{(t+1)}=w^{(t)}-\mu^{(t)}g_t`$. Its objective can increase on some updates.
 
-Suppose a minimizer exists, $`\|x_0-x^\star\|\le R`$, and the chosen subgradients satisfy $`\|g_k\|\le G`$ along the iterates. Expanding the squared distance gives
+Lecture 10's averaging argument extends to subgradients. Suppose a minimizer
+exists, $`\|x^{(0)}-x^\star\|\le R`$, and $`\|g_t\|\le L`$ along the iterates.
+Expanding the squared distance gives
 
 ```math
-\|x_{k+1}-x^\star\|^2
-\le\|x_k-x^\star\|^2-2\eta_k(f(x_k)-f^\star)+\eta_k^2G^2.
+\|x^{(t+1)}-x^\star\|^2
+\le\|x^{(t)}-x^\star\|^2-2\mu^{(t)}(f(x^{(t)})-f^\star)+(\mu^{(t)})^2L^2.
 ```
 
-For a constant step $`\eta`$ and $`T`$ updates, telescoping and convexity yield
+For a constant step $`\mu`$ and $`T`$ updates, telescoping and convexity yield
 
 ```math
 f(\bar x_T)-f^\star
-\le\frac{R^2}{2\eta T}+\frac{\eta G^2}{2},
-\qquad \bar x_T=\frac1T\sum_{k=0}^{T-1}x_k.
+\le\frac{R^2}{2\mu T}+\frac{\mu L^2}{2},
+\qquad \bar x_T=\frac1T\sum_{t=0}^{T-1}x^{(t)}.
 ```
 
-The best objective among those same pre-update iterates obeys the same bound. Setting $`\eta=R/(G\sqrt T)`$ gives $`RG/\sqrt T`$. This is an average/best-iterate guarantee, not a general last-iterate guarantee.
+The best of the same pre-update iterates obeys this bound too.
+[`fixed_step(R, L, T)`](../src/step_sizes.py) sets $`\mu=R/(L\sqrt T)`$
+for positive finite $`R,L`$ and a positive integer $`T`$. This gives
+$`RL/\sqrt T`$ for the average and best iterates. The last iterate can
+have a larger gap. With `average=True` the solver returns $`\bar x_T`$
+as `average_x` independently of history sampling.
 
-[`fixed_step(R, L, T)`](../src/step_sizes.py) returns this constant step size. Its argument `L` denotes the subgradient bound $`G`$. Both `R` and `L` must be positive and finite, and `T` must be a positive integer. With `average=True`, the result's `average_x` averages exactly $`x_0,\ldots,x_{T-1}`$ after $`T`$ accepted updates, independently of history subsampling.
-
-For arbitrary positive steps, the corresponding best-iterate bound is
+For arbitrary positive steps the corresponding bound is
 
 ```math
-\min_{0\le k\lt T}(f(x_k)-f^\star)
-\le\frac{R^2+G^2\sum_{k=0}^{T-1}\eta_k^2}
-{2\sum_{k=0}^{T-1}\eta_k}.
+\min_{0\le t\lt T}(f(x^{(t)})-f^\star)
+\le\frac{R^2+L^2\sum_{t=0}^{T-1}(\mu^{(t)})^2}
+{2\sum_{t=0}^{T-1}\mu^{(t)}}.
 ```
 
-It also bounds the objective gap of the step-weighted average $`\sum_k\eta_kx_k/\sum_k\eta_k`$. The solver's uniform `average_x` is not this weighted average when steps vary. For the regularized hinge objective, the quadratic term makes subgradients globally unbounded; a valid bound along the iterates or on a bounded domain is needed before applying these results.
+It also bounds the objective gap of the step-weighted average
+$`\sum_t\mu^{(t)}x^{(t)}/\sum_t\mu^{(t)}`$. The solver always computes a
+uniform average when requested. For the regularized hinge objective, the
+quadratic term makes subgradients globally unbounded. Applying this result
+requires a valid bound along the iterates or on a bounded domain.
 
-A zero selected subgradient proves convex optimality, but a nonzero selection does not exclude $`0\in\partial f(x)`$. The SVM solver reports `stationary` when the norm of the selected subgradient is at most `tol`.
+A zero selected subgradient proves convex optimality, but a nonzero selection
+does not exclude $`0\in\partial f(w)`$. The SVM solver reports `stationary` when
+the norm of the selected subgradient is at most `tol`.
 
 ## Projection methods and constrained optimality
 
-For a nonempty closed convex set $`C`$, the Euclidean projection $`P_C(z)=\arg\min_{y\in C}\|y-z\|^2`$ is unique. It is characterized by
+For a nonempty closed set $`\Omega`$, a Euclidean projection is a closest
+point $`\Pi_\Omega(x)\in\arg\min_{y\in\Omega}\|x-y\|_2`$. If $`\Omega`$ is
+convex, the projection is unique. For any $`x\in\Omega`$, Lectures 17–18 give
 
 ```math
 \begin{aligned}
-\langle z-P_C(z),y-P_C(z)\rangle&\le0\quad(y\in C),\\
-\|P_C(z)-y\|^2+\|z-P_C(z)\|^2&\le\|z-y\|^2.
+\langle y-\Pi_\Omega(y),x-\Pi_\Omega(y)\rangle&\le0,\\
+\|\Pi_\Omega(y)-x\|^2+\|y-\Pi_\Omega(y)\|^2&\le\|y-x\|^2.
 \end{aligned}
 ```
 
-Projection is firmly nonexpansive: $`\|P_C(u)-P_C(v)\|^2\le\langle P_C(u)-P_C(v),u-v\rangle`$, which also implies nonexpansiveness. Projected gradient descent uses
+Applying the first inequality twice gives firm nonexpansiveness,
+$`\|\Pi_\Omega(u)-\Pi_\Omega(v)\|^2\le\langle\Pi_\Omega(u)-\Pi_\Omega(v),u-v\rangle`$,
+which also implies nonexpansiveness. [Projected GD](../src/projected_gradient.py)
+first projects the supplied starting point to obtain $`x^{(0)}\in\Omega`$.
+Each iteration has two steps.
 
 ```math
 \begin{aligned}
-x_{k+1}&=P_C(x_k-\eta\nabla f(x_k)),\\
-G_\eta(x)&=\frac{x-P_C(x-\eta\nabla f(x))}{\eta}.
+y^{(t+1)}&=x^{(t)}-\mu^{(t)}\nabla f(x^{(t)}),\\
+x^{(t+1)}&=\Pi_\Omega(y^{(t+1)}).
 \end{aligned}
 ```
 
-For feasible $`x`$ and $`\eta\gt 0`$, $`G_\eta(x)=0`$ is equivalent to $`\nabla f(x)^\top(y-x)\ge0`$ for every $`y\in C`$. For convex differentiable $`f`$, this variational inequality characterizes global constrained optimality. The ordinary gradient can remain nonzero at a boundary solution.
-
-If $`f`$ is convex and $`L`$-smooth, a constrained minimizer exists, $`x_0\in C`$, and $`0\lt \eta\le1/L`$, then
-
-```math
-f(x_k)-f^\star\le\frac{\|x_0-x^\star\|^2}{2\eta k}.
-```
-
-The proof uses the projection inequality to recover the same distance-telescoping bound as unconstrained GD. `ProjectedGradientDescent` projects the supplied starting point first and stops using $`\|G_\eta(x)\|`$, not the raw gradient norm. Here $`x_0`$ and the distance bound refer to that projected starting point.
-
-The available projections are explicit: a box clips each coordinate; a coordinate halfspace clips the selected coordinate; a ball of radius $`r`$ maps $`z`$ to $`z\min\{1,r/\|z\|\}`$, with zero mapped to zero. These sets are convex.
-
-Three further projection experiments use generally nonconvex constraints. A sphere maps nonzero $`z`$ to $`rz/\|z\|`$; at zero the implementation selects the first flattened axis. A sparsity constraint $`\|z\|_0\le s`$ retains the $`s`$ largest magnitudes, with stable index-based tie breaking. For $`Z=U\Sigma V^\top`$, the rank constraint $`\mathop{\mathrm{rank}}(Z)\le r`$ uses the truncated SVD $`U_r\Sigma_rV_r^\top`$, a best approximation in Frobenius norm with squared error $`\sum_{i\gt r}\sigma_i(Z)^2`$. Ties can make these projections nonunique.
-
-These nonconvex projections do not inherit the convex variational inequality, nonexpansiveness, or global-optimality rate. Set `convex=False` for such experiments: the solver reports a small selected projection residual as `stationary`, meaning a projected fixed-point condition, without certifying a global minimum.
-
-There is still a useful descent result. For a feasible $`x`$, an exact Euclidean
-projection $`x^+\in P_C(x-\eta\nabla f(x))`$ competes with $`x`$ itself, giving
-$`\nabla f(x)^\top(x^+-x)\le-\|x^+-x\|^2/(2\eta)`$. If $`f`$ is $`L`$-smooth,
+The solver tests the norm of the projected-gradient mapping at the
+current point, even on the last iteration.
 
 ```math
-f(x^+)\le f(x)-\left(\frac1{2\eta}-\frac L2\right)\|x^+-x\|^2.
+G_\mu(x)=\frac{x-\Pi_\Omega(x-\mu\nabla f(x))}{\mu}.
 ```
 
-For $`0\lt \eta\lt 1/L`$ and lower-bounded $`f`$, squared step lengths are summable.
-This weaker result does not prove convergence of the entire iterate sequence
-or convergence to a local or global minimum.
+For feasible $`x`$ and $`\mu\gt0`$, $`G_\mu(x)=0`$ is equivalent to
+$`\nabla f(x)^\top(y-x)\ge0`$ for every $`y\in\Omega`$. For convex differentiable
+$`f`$, this inequality characterizes constrained optimality. The gradient
+can remain nonzero at a boundary solution.
+
+If $`f`$ is convex and $`L`$-smooth, a constrained minimizer exists, and
+$`0\lt\mu\le1/L`$ is fixed, the projection inequality yields
+
+```math
+f(x^{(t)})-f^\star\le
+\frac{\|x^{(0)}-x^\star\|^2}{2\mu t},\qquad t\ge1.
+```
+
+### Projection formulas
+
+[`projections.py`](../src/projections.py) implements three convex projections.
+A box clips each coordinate to its bounds. A coordinate halfspace clips only
+one coordinate, with $`x_1\ge0`$ as the default. The ball of radius $`r`$
+keeps a feasible point fixed and otherwise returns $`rx/\|x\|`$.
+
+The following sets can be nonconvex. A closest point need not be unique.
+
+- A sphere of radius $`r`$ maps nonzero $`x`$ to $`rx/\|x\|`$. At zero the
+  code selects $`re_1`$.
+- For $`B_{s,n}=\{x\in\mathbb R^n:\|x\|_0\le s\}`$, choose the index set
+  $`S`$ of the $`s`$ largest magnitudes. Keep $`x_i`$ for $`i\in S`$ and set
+  other entries to zero. Ties favor earlier indices. Lecture 27's example
+  gives $`\Pi_{B_{2,4}}(1,2,-3,4)=(0,0,-3,4)`$.
+- For $`L_{r,n,m}=\{X\in\mathbb R^{n\times m}:\mathop{\mathrm{rank}}(X)\le r\}`$
+  write $`X=U\Sigma V^\top`$. Keep the $`r`$ largest singular values to form
+  $`\widehat\Sigma`$. Then $`U\widehat\Sigma V^\top`$ minimizes Frobenius
+  distance, with squared error $`\sum_{i\gt r}\sigma_i(X)^2`$.
+
+Pass `convex=False` for these experiments. A small selected projection
+residual produces `stationary`, which indicates an approximate fixed point.
+The convex variational inequality, nonexpansiveness and global rate need
+not hold.
+
+A weaker descent result still applies. At feasible $`x`$, a closest point
+$`x^+=\Pi_\Omega(x-\mu\nabla f(x))`$ competes with $`x`$ itself, giving
+$`\nabla f(x)^\top(x^+-x)\le-\|x^+-x\|^2/(2\mu)`$. For $`L`$-smooth $`f`$,
+
+```math
+f(x^+)\le f(x)-\left(\frac1{2\mu}-\frac L2\right)\|x^+-x\|^2.
+```
+
+For fixed $`0\lt\mu\lt1/L`$ and lower-bounded $`f`$, squared step lengths
+are summable. This alone does not prove convergence of the entire sequence
+or convergence to a minimum.
 
 ## Newton's method and local quadratic convergence
 
-Write $`g(x)=\nabla f(x)`$ and $`H(x)=\nabla^2 f(x)`$. Newton's direction solves the
-stationarity equation of the local quadratic model:
+Lectures 21–22 approximate $`f`$ by its second-order Taylor model at $`x^{(t)}`$.
+Set $`g(x)=\nabla f(x)`$ and $`H(x)=\nabla^2 f(x)`$. Writing $`p=z-x^{(t)}`$,
+the model and update are
 
 ```math
 \begin{aligned}
-q_k(p)&=f(x_k)+g(x_k)^Tp+\frac12p^TH(x_k)p,\\
-H(x_k)p_k&=-g(x_k),\\
-x_{k+1}&=x_k+p_k.
+g_t(z)&=f(x^{(t)})+\nabla f(x^{(t)})^\top p+\tfrac12 p^\top H_t p,\\
+H_t p_t&=-\nabla f(x^{(t)}),\\
+x^{(t+1)}&=x^{(t)}+p_t
+=x^{(t)}-H_t^{-1}\nabla f(x^{(t)}).
 \end{aligned}
 ```
 
-When $`H(x_k)\succ0`$, this direction minimizes the model and satisfies
-$`g(x_k)^Tp_k=-g(x_k)^TH(x_k)^{-1}g(x_k)\lt 0`$ away from stationarity.
-An invertible indefinite Hessian still defines a Newton direction, but the model
-need not have a minimum. [`Newton`](../src/newton.py) solves the linear system
-without forming an inverse; a dense factorization generally costs $`O(n^3)`$.
-For an SPD quadratic, one full Newton step solves $`Ax=b`$ in exact arithmetic.
+Lecture 21 uses $`g_t(z)`$ for the local quadratic model. The direction
+$`p_t`$ solves its stationarity equation. If $`H_t\succ0`$, the direction
+minimizes the model and $`\nabla f(x^{(t)})^\top p_t=-p_t^\top H_t p_t\lt0`$
+away from stationarity. An invertible indefinite Hessian can give a
+non-descent direction. [`Newton`](../src/newton.py) solves the linear system
+directly, which typically costs $`O(n^3)`$ for a dense matrix. On an SPD
+quadratic a full step solves $`Ax=b`$ in exact arithmetic.
 
 ### A quantitative local theorem
 
-Suppose $`\nabla f(x^\star)=0`$. Let $`h,M\gt 0`$ and $`r=2h/(3M)`$. Assume $`f`$ is twice
+Suppose $`\nabla f(x^\star)=0`$. Let $`h,L\gt 0`$ and $`r=2h/(3L)`$. Assume $`f`$ is twice
 continuously differentiable on an open neighborhood of the closed ball
 $`\overline B(x^\star,r)`$, and, for all $`x,y`$ in that ball,
 
 ```math
 \|H(x^\star)^{-1}\|_{\mathrm{op}}\le\frac1h,
 \qquad
-\|H(x)-H(y)\|_{\mathrm{op}}\le M\|x-y\|_2.
+\|H(x)-H(y)\|_{\mathrm{op}}\le L\|x-y\|_2.
 ```
 
-If $`\|x_0-x^\star\|_2\lt r`$, the full Newton iterates remain in the ball,
+If $`\|x^{(0)}-x^\star\|_2\lt r`$, the full Newton iterates remain in the ball,
 are well-defined, converge to $`x^\star`$, and satisfy
 
 ```math
-\boxed{\|x_{k+1}-x^\star\|_2
-\le\frac{3M}{2h}\|x_k-x^\star\|_2^2.}
+\boxed{\|x^{(t+1)}-x^\star\|_2
+\le\frac{3L}{2h}\|x^{(t)}-x^\star\|_2^2.}
 ```
 
-Here $`M`$ controls Hessian variation, not gradient smoothness. The number $`h`$
+Here $`L`$ controls Hessian variation. The number $`h`$
 bounds the smallest absolute Hessian eigenvalue at $`x^\star`$ away from zero;
 it is not necessarily a strong-convexity constant.
 
 **Proof.** The perturbation bound gives
-$`\sigma_{\min}(H(x))\ge h-Mr=h/3`$, hence $`\|H(x)^{-1}\|_{\mathrm{op}}\le3/h`$.
+$`\sigma_{\min}(H(x))\ge h-Lr=h/3`$, hence $`\|H(x)^{-1}\|_{\mathrm{op}}\le3/h`$.
 For $`e=x-x^\star`$, the fundamental theorem of calculus gives
 
 ```math
@@ -319,9 +405,9 @@ x-H(x)^{-1}g(x)-x^\star
 \end{aligned}
 ```
 
-Taking norms gives $`(3/h)\int_0^1M(1-t)\|e\|_2^2dt=3M\|e\|_2^2/(2h)`$.
+Taking norms gives $`(3/h)\int_0^1L(1-t)\|e\|_2^2dt=3L\|e\|_2^2/(2h)`$.
 Since this equals $`\|e\|_2^2/r\lt \|e\|_2`$, induction keeps the iterates inside the
-ball; the normalized errors satisfy $`\|e_k\|_2/r\le(\|e_0\|_2/r)^{2^k}\to0`$.
+ball; the normalized errors satisfy $`\|e^{(t)}\|_2/r\le(\|e^{(0)}\|_2/r)^{2^t}\to0`$.
 
 The theorem concerns **any nondegenerate stationary point**. Positive definiteness
 of $`H(x^\star)`$ additionally makes it a strict local minimum; a negative definite
@@ -338,139 +424,185 @@ the quadratic penalty is part of the loss for both GD and Newton.
 
 - **Cycling:** for $`f(x)=x^4/4-x^2+2x+1`$, full Newton sends $`0\mapsto1\mapsto0`$.
 - **Domain escape:** for $`f(x)=x-\log x`$ on $`x\gt 0`$, the update is $`2x-x^2`$;
-  $`x_0=3`$ gives $`x_1=-3`$, outside the domain despite strict convexity.
-- **Singular limiting Hessian:** for $`f(x)=x^4`$ and $`x_0\ne0`$, the update is
-  $`x_{k+1}=2x_k/3`$. Convergence is linear because $`f''(0)=0`$.
+  $`x^{(0)}=3`$ gives $`x^{(1)}=-3`$, outside the domain despite strict convexity.
+- **Singular limiting Hessian:** for $`f(x)=x^4`$ and $`x^{(0)}\ne0`$, the update is
+  $`x^{(t+1)}=2x^{(t)}/3`$. Convergence is linear because $`f''(0)=0`$.
 
 ## Momentum and acceleration
 
-[`HeavyBall` and `Nesterov`](../src/momentum.py) initialize $`x_{-1}=x_0`$ and use
-constant configurable momentum $`\beta`$. Their gradient evaluation points differ:
+Lectures 23–24 start at $`t=1`$ with $`x^{(0)}=x^{(1)}`$.
+[`HeavyBall` and `Nesterov`](../src/momentum.py) use the equivalent indexing
+from course notes §14. They set $`x^{(-1)}=x^{(0)}`$ and start the first
+update at $`t=0`$. This keeps history and step schedules aligned across solvers.
 
 ```math
 \begin{aligned}
-\text{Heavy ball:}\quad x_{k+1}
-&=x_k-\alpha\nabla f(x_k)+\beta(x_k-x_{k-1}),\\
-\text{Nesterov:}\quad y_k
-&=x_k+\beta(x_k-x_{k-1}),\\
-x_{k+1}&=y_k-\alpha\nabla f(y_k).
+\text{Heavy ball}\quad x^{(t+1)}
+&=x^{(t)}-\mu\nabla f(x^{(t)})+\beta(x^{(t)}-x^{(t-1)}),\\
+\text{Nesterov}\quad y^{(t)}
+&=x^{(t)}+\beta(x^{(t)}-x^{(t-1)}),\\
+x^{(t+1)}&=y^{(t)}-\mu\nabla f(y^{(t)}).
 \end{aligned}
 ```
 
-For the positive definite quadratic $`f(x)=\tfrac12x^TAx-b^Tx`$, suppose
-$`mI\preceq A\preceq LI`$, $`0\lt m\lt L`$, and write $`\kappa=L/m`$. The tuned heavy-ball
-parameters and spectral factor are
+Heavy ball evaluates the gradient at $`x^{(t)}`$. Nesterov uses $`y^{(t)}`$.
+With $`\beta=0`$ both reduce to GD. A callable step schedule receives the
+point, value and gradient used for that method's update. The stopping test
+uses $`\|\nabla f(x^{(t)})\|`$ for both.
+
+For $`f(x)=\tfrac12 x^\top Ax-b^\top x`$, $`A=A^\top\succ0`$, write
+$`\kappa=\lambda_{\max}/\lambda_{\min}`$. The
+[quadratic example](../examples/quadratics.py) uses Lecture 23, §4.
 
 ```math
-\alpha=\frac4{(\sqrt L+\sqrt m)^2},\qquad
-q=\frac{\sqrt\kappa-1}{\sqrt\kappa+1},\qquad\beta=q^2.
+\begin{aligned}
+q_{\mathrm{HB}}&=\frac{\sqrt\kappa-1}{\sqrt\kappa+1},
+&\mu_{\mathrm{HB}}&=\frac{4}{(\sqrt{\lambda_{\max}}+\sqrt{\lambda_{\min}})^2},
+&\beta_{\mathrm{HB}}&=q_{\mathrm{HB}}^2,\\
+q_{\mathrm{N}}&=1-\frac1{\sqrt\kappa},
+&\mu_{\mathrm{N}}&=\frac{1}{\lambda_{\max}},
+&\beta_{\mathrm{N}}&=q_{\mathrm{HB}}.
+\end{aligned}
 ```
 
-In an eigendirection with eigenvalue $`\lambda`$, the error recurrence has
-characteristic polynomial $`z^2-(1+\beta-\alpha\lambda)z+\beta`$. Its roots have
-modulus $`q`$ for the parameters above. Repeated roots at the spectral endpoints
-can introduce a polynomial prefactor: $`\|x_k-x^\star\|_2=O((k+1)q^k)`$, and the
-objective gap is $`O((k+1)^2q^{2k})`$. Thus $`q`$ is a spectral/asymptotic factor,
-not a universal finite-step contraction with constant one. The tuning originates
-with [Polyak's two-step method](https://www.sciencedirect.com/science/article/pii/0041555364901375).
-These quadratic guarantees do not automatically extend to general smooth strongly
-convex objectives or arbitrary step and momentum choices.
+For heavy ball, the error recurrence along an eigenvector with eigenvalue
+$`\lambda`$ has characteristic polynomial
+$`z^2-(1+\beta-\mu\lambda)z+\beta`$. With the tuning above its roots
+have modulus $`q_{\mathrm{HB}}`$. For $`\kappa\gt1`$ repeated roots at the
+spectral endpoints can introduce a polynomial factor. The resulting bounds
+are $`O((t+1)q_{\mathrm{HB}}^t)`$ for distance and $`O((t+1)^2q_{\mathrm{HB}}^{2t})`$
+for objective gap. The spectral factor alone need not bound contraction
+at every step. The tuning originates with
+[Polyak's two-step method](https://www.sciencedirect.com/science/article/pii/0041555364901375).
+These guarantees are specific to quadratics.
 
-For a general $`m`$-strongly convex, $`L`$-smooth objective on $`\mathbb R^n`$, the
-Nesterov update above, with $`\alpha=1/L`$ and $`\beta=(\sqrt\kappa-1)/(\sqrt\kappa+1)`$,
-satisfies the accelerated objective bound
+For a $`c`$-strongly convex, $`L`$-smooth objective on $`\mathbb R^n`$,
+take $`\kappa=L/c`$, $`\mu=1/L`$ and
+$`\beta=(\sqrt\kappa-1)/(\sqrt\kappa+1)`$. The Nesterov update satisfies
 
 ```math
-f(x_k)-f(x^\star)\le
-\frac{L+m}{2}\|x_0-x^\star\|_2^2
-\left(1-\frac1{\sqrt\kappa}\right)^k.
+f(x^{(t)})-f(x^\star)\le
+\frac{L+c}{2}\|x^{(0)}-x^\star\|_2^2
+\left(1-\frac1{\sqrt\kappa}\right)^t.
 ```
 
 This yields $`O(\sqrt\kappa\log(1/\varepsilon))`$ iterations for a fixed initial
 error scale. See [Bubeck, §3.7, Theorem 3.18 and its proof](https://arxiv.org/pdf/1405.4980).
-For merely convex smooth objectives, the $`O(1/k^2)`$ accelerated bound needs an
-appropriate varying-momentum scheme; that schedule is not implemented here.
-Both classes default to `step_size=0.01` and `momentum=0.9`; these defaults and the
-MNIST comparison settings are not automatic theorem-based tuning. Neither method
-promises monotone objective values or global minima on nonconvex objectives.
+For merely convex smooth objectives, the $`O(1/t^2)`$ accelerated bound needs an
+appropriate varying-momentum scheme, which is outside these implementations.
+The defaults `step_size=0.01` and `momentum=0.9` and the MNIST comparison
+settings are experimental choices. Neither method promises monotone
+objective values or global minima on nonconvex objectives.
 
 ## Conjugate directions and conjugate gradients
 
-For the quadratic
+[Lecture 25's two CG versions](../src/conjugate_gradient.py) minimize
 
 ```math
-f(x)=\frac12x^\top Ax-b^\top x,
-\qquad A=A^\top\succ0,
-\qquad g_k=\nabla f(x_k)=Ax_k-b,
+\Phi(x)=\tfrac12x^\top Ax-b^\top x,
+\qquad A=A^\top\succ0,\qquad r_t=\nabla\Phi(x^{(t)})=Ax^{(t)}-b.
 ```
 
-the unique minimizer solves $`Ax^\star=b`$. Nonzero directions are **$`A`$-conjugate** when $`p_i^\top Ap_j=0`$ for $`i\ne j`$.
+The unique minimizer solves $`Ax^\star=b`$. Nonzero directions are
+$`A`$-conjugate if $`P_i^\top AP_j=0`$ for $`i\ne j`$.
 
 ### Exact line search along a conjugate direction
 
-Expanding the quadratic along $`p_k`$ gives
+Expanding the quadratic along $`P_t`$ gives
 
 ```math
-f(x_k+\alpha p_k)=f(x_k)+\alpha g_k^\top p_k+\frac{\alpha^2}{2}p_k^\top Ap_k.
+\Phi(x^{(t)}+aP_t)=\Phi(x^{(t)})+a r_t^\top P_t+\frac{a^2}{2}P_t^\top AP_t.
 ```
 
-Since $`p_k^\top Ap_k\gt 0`$, setting the derivative with respect to $`\alpha`$ to zero gives the unique minimizing step
+Since $`P_t^\top AP_t\gt0`$, setting the derivative in $`a`$ to zero gives
 
 ```math
-\alpha_k=-\frac{g_k^\top p_k}{p_k^\top Ap_k},
-\qquad x_{k+1}=x_k+\alpha_kp_k.
+\alpha_t=-\frac{r_t^\top P_t}{P_t^\top AP_t},
+\qquad x^{(t+1)}=x^{(t)}+\alpha_tP_t.
 ```
 
-The step may be negative when a supplied direction points uphill. After exact searches along $`m`$ mutually conjugate directions, $`x_m`$ minimizes $`f`$ over $`x_0+\mathop{\mathrm{span}}\{p_0,\ldots,p_{m-1}\}`$. A complete set of $`n`$ directions therefore reaches $`x^\star`$ in at most $`n`$ updates in exact arithmetic. An incomplete set does not generally minimize over all of $`\mathbb R^n`$. The `conjugate_directions` API accepts these directions as rows.
+`conjugate_directions` takes the vectors $`P_t`$ as rows. The exact step
+can be negative when a supplied direction points uphill. After $`\ell`$
+searches along mutually conjugate directions, $`x^{(\ell)}`$ minimizes
+$`\Phi`$ over $`x^{(0)}+\mathop{\mathrm{span}}\{P_0,\ldots,P_{\ell-1}\}`$.
+A complete set of $`n`$ directions therefore reaches the solution in at
+most $`n`$ updates in exact arithmetic.
 
-### Linear CG recurrences and convergence
+### Linear CG recurrences
 
-CG constructs the directions without storing a full conjugate basis. Each exact line search gives $`g_k^\top p_{k-1}=0`$ for $`k\ge 1`$. With $`p_0=-g_0`$ and $`p_k=-g_k+\beta_k p_{k-1}`$, this simplifies the numerator to $`-g_k^\top p_k=g_k^\top g_k`$. The resulting recurrence is
+Both variants start with $`r_0=Ax^{(0)}-b`$ and $`P_0=-r_0`$. Stop at a
+zero residual before forming a quotient. Each iteration computes $`AP_t`$
+once and reuses it.
 
-```math
-\begin{aligned}
-\alpha_k&=\frac{g_k^\top g_k}{p_k^\top Ap_k},\\
-x_{k+1}&=x_k+\alpha_kp_k,\\
-g_{k+1}&=g_k+\alpha_kAp_k,\\
-\beta_{k+1}&=\frac{g_{k+1}^\top g_{k+1}}{g_k^\top g_k},\\
-p_{k+1}&=-g_{k+1}+\beta_{k+1}p_k.
-\end{aligned}
-```
-
-Here $`g_k=Ax_k-b`$ is the gradient, the negative of the alternative residual convention $`r_k=b-Ax_k`$. Exact CG minimizes the quadratic over the growing affine Krylov space
-
-```math
-x_0+\mathcal K_k(A,g_0),
-\qquad
-\mathcal K_k(A,g_0)=\mathop{\mathrm{span}}\{g_0,Ag_0,\ldots,A^{k-1}g_0\}.
-```
-
-For $`\|v\|_A=(v^\top Av)^{1/2}`$, $`\kappa=\lambda_{\max}(A)/\lambda_{\min}(A)`$, and $`q=(\sqrt\kappa-1)/(\sqrt\kappa+1)`$, the exact-arithmetic bound is
+**Version 0** uses the exact line search above, then recomputes the gradient.
+Choosing $`\beta_{t+1}`$ to enforce $`P_t^\top AP_{t+1}=0`$ gives
 
 ```math
 \begin{aligned}
-\|x_k-x^\star\|_A&\le 2q^k\|x_0-x^\star\|_A,\\
-f(x_k)-f^\star&\le4q^{2k}\bigl(f(x_0)-f^\star\bigr).
+r_{t+1}&=Ax^{(t+1)}-b,\\
+\beta_{t+1}&=\frac{P_t^\top A r_{t+1}}{P_t^\top AP_t}
+=\frac{(AP_t)^\top r_{t+1}}{P_t^\top AP_t},\\
+P_{t+1}&=-r_{t+1}+\beta_{t+1}P_t.
 \end{aligned}
 ```
 
-The objective bound follows from $`f(x)-f^\star=\frac12\|x-x^\star\|_A^2`$. CG also terminates in at most $`n`$ updates in exact arithmetic; favorable eigenvalue clustering can make the condition-number bound pessimistic. When $`\kappa=1`$, one nontrivial update suffices. See [Shewchuk, *An Introduction to the Conjugate Gradient Method Without the Agonizing Pain*](https://www.cs.cmu.edu/~quake-papers/painless-conjugate-gradient.pdf).
+The code computes the next direction at the end of the loop. Lecture 25,
+§3.1 uses the same formula at the start of the following iteration.
 
-In [`conjugate_gradient.py`](../src/conjugate_gradient.py), `v1` uses the recurrence above, with one main product $`Ap_k`$ per iteration. `v0` recomputes $`g_{k+1}=Ax_{k+1}-b`$ and uses
-
-```math
-\alpha_k=-\frac{g_k^\top p_k}{p_k^\top Ap_k},
-\qquad
-\beta_{k+1}=\frac{p_k^\top Ag_{k+1}}{p_k^\top Ap_k}.
-```
-
-The variants agree in exact arithmetic; `v0` needs an additional matrix-vector product. Floating-point errors can destroy exact orthogonality and finite termination. Before accepting convergence, the solver checks the true residual against
+**Version 1** uses $`r_t^\top P_{t-1}=0`$ from the preceding exact search.
+Hence $`-r_t^\top P_t=r_t^\top r_t`$. Lecture 25, §3.2 updates the residual
+recursively, saving the product $`Ax^{(t+1)}`$ on ordinary iterations.
 
 ```math
-\|Ax_k-b\|\le\max\{\texttt{tol},\;\texttt{rtol}\,\|b\|\}.
+\begin{aligned}
+\alpha_t&=\frac{r_t^\top r_t}{P_t^\top AP_t},\\
+x^{(t+1)}&=x^{(t)}+\alpha_tP_t,\\
+r_{t+1}&=r_t+\alpha_t AP_t,\\
+\beta_{t+1}&=\frac{r_{t+1}^\top r_{t+1}}{r_t^\top r_t},\\
+P_{t+1}&=-r_{t+1}+\beta_{t+1}P_t.
+\end{aligned}
 ```
 
-If a recursively updated residual passes but the true residual fails, the solver replaces the residual and restarts with $`p_k=-g_k`$. It also reports the true residual after exhausting its iteration budget. Dense inputs are checked for symmetry, and encountered search curvatures must be positive; these checks are not a proof that an arbitrary input is SPD. For a callable operator, the caller must supply its dimension and ensure symmetry and positive definiteness.
+Both versions check the residual before computing the next direction.
+They agree in exact arithmetic.
+
+### Convergence and numerical stopping
+
+Exact CG minimizes $`\Phi`$ over the growing affine Krylov space
+
+```math
+x^{(0)}+\mathcal K_t(A,r_0),\qquad
+\mathcal K_t(A,r_0)=\mathop{\mathrm{span}}\{r_0,Ar_0,\ldots,A^{t-1}r_0\}.
+```
+
+For $`\|v\|_A=(v^\top Av)^{1/2}`$, $`\kappa=\lambda_{\max}(A)/\lambda_{\min}(A)`$,
+and $`q=(\sqrt\kappa-1)/(\sqrt\kappa+1)`$, the exact-arithmetic bound is
+
+```math
+\begin{aligned}
+\|x^{(t)}-x^\star\|_A&\le2q^t\|x^{(0)}-x^\star\|_A,\\
+\Phi(x^{(t)})-\Phi(x^\star)&\le4q^{2t}\bigl(\Phi(x^{(0)})-\Phi(x^\star)\bigr).
+\end{aligned}
+```
+
+The second inequality follows from $`\Phi(x)-\Phi(x^\star)=\frac12\|x-x^\star\|_A^2`$.
+In exact arithmetic CG terminates in at most $`n`$ updates. Clustering of
+eigenvalues can make the condition-number bound pessimistic. For $`\kappa=1`$
+one nontrivial update suffices. See [Shewchuk, *An Introduction to the Conjugate Gradient Method Without the Agonizing Pain*](https://www.cs.cmu.edu/~quake-papers/painless-conjugate-gradient.pdf).
+
+Floating-point errors can destroy orthogonality and finite termination.
+Both variants check the true residual before reporting convergence.
+
+```math
+\|Ax^{(t)}-b\|\le\max\{\texttt{tol},\;\texttt{rtol}\,\|b\|\}.
+```
+
+If the recursive residual passes but the true residual fails, `v1` replaces
+$`r_t`$ with the true value and restarts with $`P_t=-r_t`$. It also checks the
+true residual when the budget runs out. The solver checks dense inputs for
+symmetry and every search direction for positive curvature. These checks
+alone cannot establish positive definiteness. For a callable operator,
+supply its dimension and ensure symmetry and positive definiteness.
 
 ## Objectives, regularization, and model curvature
 
@@ -490,18 +622,18 @@ f(w)&=\frac{1}{2N}\|Xw-y\|^2+\frac\lambda2\|w\|^2,\\
 \end{aligned}
 ```
 
-Thus $`f`$ is $`L`$-smooth with $`L=\|X\|_2^2/N+\lambda`$. If $`\mu=\lambda_{\min}(X^\top X/N)+\lambda\gt 0`$, it is $`\mu`$-strongly convex, has a unique minimizer, and satisfies the PL inequality with constant $`\mu`$. Regularization shifts every Hessian eigenvalue upward, improving the condition number when the unregularized eigenvalues are unequal.
+Thus $`f`$ is $`L`$-smooth with $`L=\|X\|_2^2/N+\lambda`$. If $`c=\lambda_{\min}(X^\top X/N)+\lambda\gt 0`$, it is $`c`$-strongly convex, has a unique minimizer, and satisfies the PL inequality with constant $`c`$. Regularization shifts every Hessian eigenvalue upward, improving the condition number when the unregularized eigenvalues are unequal.
 
 The ellipse example multiplies the shared mean half loss by $`2N`$ to fit a
 sum of squared residuals; its gradient and smoothness constant scale accordingly.
 
-Rank-deficient, unregularized least squares still has minimizers. If $`X\ne0`$, it is PL with $`\mu_+`$ equal to the smallest positive eigenvalue of $`X^\top X/N`$:
+Rank-deficient, unregularized least squares still has minimizers. If $`X\ne0`$, it is PL with $`c_+`$ equal to the smallest positive eigenvalue of $`X^\top X/N`$:
 
 ```math
-\frac12\|\nabla f(w)\|^2\ge\mu_+\bigl(f(w)-f^\star\bigr).
+\frac12\|\nabla f(w)\|^2\ge c_+\bigl(f(w)-f^\star\bigr).
 ```
 
-Indeed, for any least-squares minimizer $`w^\star`$, $`f(w)-f^\star=\frac12(w-w^\star)^\top H(w-w^\star)`$, and $`H^2\succeq\mu_+H`$. Null directions prevent strong convexity and uniqueness but not this objective-gap guarantee. If $`X=0`$ and $`\lambda=0`$, the objective is constant and the PL inequality is trivial.
+Indeed, for any least-squares minimizer $`w^\star`$, $`f(w)-f^\star=\frac12(w-w^\star)^\top H(w-w^\star)`$, and $`H^2\succeq c_+H`$. Null directions prevent strong convexity and uniqueness but not this objective-gap guarantee. If $`X=0`$ and $`\lambda=0`$, the objective is constant and the PL inequality is trivial.
 
 ### Logistic regression
 
@@ -536,7 +668,7 @@ f(w)=\frac12\|w\|^2+a\sum_{i=1}^N\max\{0,1-y_i x_i^\top w\}.
 The hinge term is convex but generally nondifferentiable at margin one. A subgradient is
 
 ```math
-s(w)=w-a\sum_{i=1}^N\theta_i y_i x_i,
+g(w)=w-a\sum_{i=1}^N\theta_i y_i x_i,
 \qquad
 \theta_i\in\begin{cases}
 \{1\},&y_i x_i^\top w\lt 1,\\
@@ -549,18 +681,18 @@ The implementation selects $`\theta_i=0`$ at equality. The objective is $`1`$-st
 
 ### Nonlinear least squares and the PL condition
 
-PL behavior can extend beyond convex models. Let $`F:\mathbb R^d\to\mathbb R^N`$ be differentiable, $`r(w)=F(w)-y`$, and $`\mathcal L(w)=\frac12\|r(w)\|^2`$. Suppose an interpolating parameter exists, so $`\mathcal L^\star=0`$, and for some $`\mu\gt 0`$ the Jacobian satisfies $`J_F(w)J_F(w)^\top\succeq\mu I`$ throughout the region under consideration. Then
+PL behavior can extend beyond convex models. Let $`F:\mathbb R^d\to\mathbb R^N`$ be differentiable, $`r(w)=F(w)-y`$, and $`\mathcal L(w)=\frac12\|r(w)\|^2`$. Suppose an interpolating parameter exists, so $`\mathcal L^\star=0`$, and for some $`c\gt 0`$ the Jacobian satisfies $`J_F(w)J_F(w)^\top\succeq c I`$ throughout the region under consideration. Then
 
 ```math
 \begin{aligned}
 \frac12\|\nabla\mathcal L(w)\|^2
 &=\frac12r(w)^\top J_F(w)J_F(w)^\top r(w)\\
-&\ge\frac\mu2\|r(w)\|^2\\
-&=\mu\bigl(\mathcal L(w)-\mathcal L^\star\bigr).
+&\ge\frac{c}{2}\|r(w)\|^2\\
+&=c\bigl(\mathcal L(w)-\mathcal L^\star\bigr).
 \end{aligned}
 ```
 
-This yields a PL inequality without convexity. Having more parameters than observations does not alone guarantee interpolation or the uniform Jacobian bound. A fixed-step gradient-descent rate additionally needs a smoothness bound and iterates that remain in the region where the assumptions hold. For the mean loss $`\mathcal L/N`$, the corresponding PL constant is $`\mu/N`$.
+This yields a PL inequality without convexity. Having more parameters than observations does not alone guarantee interpolation or the uniform Jacobian bound. A fixed-step gradient-descent rate additionally needs a smoothness bound and iterates that remain in the region where the assumptions hold. For the mean loss $`\mathcal L/N`$, the corresponding PL constant is $`c/N`$.
 
 ## Reading numerical results
 
