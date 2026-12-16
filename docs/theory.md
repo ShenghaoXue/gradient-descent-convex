@@ -501,23 +501,6 @@ The variants agree in exact arithmetic; `v0` needs an additional matrix-vector p
 
 If a recursively updated residual passes but the true residual fails, the solver replaces the residual and restarts with $`p_k=-g_k`$. It also reports the true residual after exhausting its iteration budget. Dense inputs are checked for symmetry, and encountered search curvatures must be positive; these checks are not a proof that an arbitrary input is SPD. For a callable operator, the caller must supply its dimension and ensure symmetry and positive definiteness.
 
-### Nonlinear Fletcher–Reeves
-
-For a differentiable, nonquadratic objective, Fletcher–Reeves retains
-
-```math
-\begin{aligned}
-x_{k+1}&=x_k+\alpha_kp_k,\\
-\beta_{k+1}^{\mathrm{FR}}&=
-\frac{\|\nabla f(x_{k+1})\|^2}{\|\nabla f(x_k)\|^2},\\
-p_{k+1}&=-\nabla f(x_{k+1})+\beta_{k+1}^{\mathrm{FR}}p_k.
-\end{aligned}
-```
-
-On an SPD quadratic with exact line searches and inactive restarts, this reduces to linear CG. General nonlinear objectives do not inherit finite termination or the quadratic condition-number bound.
-
-`NonlinearConjugateGradient` defaults to Armijo backtracking and restarts with $`p_k=-g_k`$ whenever $`g_k^\top p_k\ge-\tau\|g_k\|\|p_k\|`$, with default $`\tau=10^{-12}`$. This safeguards descent. It does not enforce the strong Wolfe curvature condition used in standard nonlinear-CG convergence results, so those results cannot be asserted for this implementation merely because it uses Fletcher–Reeves coefficients.
-
 ## Objectives, regularization, and model curvature
 
 [`objectives.py`](../src/objectives.py) uses a data matrix $`X\in\mathbb R^{N\times d}`$ with rows $`x_i^\top`$ and no separate intercept. All coordinates of $`w`$ receive the stated regularization. Binary objectives require $`y_i\in\{-1,+1\}`$. The objective normalization matters: sums and means change gradients, curvature constants, and suitable step sizes.

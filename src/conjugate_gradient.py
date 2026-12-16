@@ -1,9 +1,8 @@
-"""Linear CG recurrences, supplied conjugate directions, and nonlinear FR."""
-from dataclasses import dataclass, field
+"""Linear CG recurrences and supplied conjugate directions."""
+from dataclasses import dataclass
 import numpy as np
 from .validation import (configuration, initial_point, Run, norm, inner,
-                         NonFiniteError, select_step, finite_array, positive_scalar)
-from .line_search import LineSearchError
+                         NonFiniteError, finite_array, positive_scalar)
 
 
 def _operator(A, b, dimension, run):
@@ -167,49 +166,3 @@ def conjugate_directions(A, b, directions, x0=None, *, tol=1e-8,
                           'Supplied direction/update budget exhausted; full gradient tolerance not reached.')
     except (NonFiniteError, OverflowError) as exc:
         return run.finish('nonfinite', str(exc))
-
-
-@dataclass
-class NonlinearConjugateGradient:
-    step_size: object = 1.
-    max_iter: int = 1000
-    tol: float = 1e-6
-    line_search: object = 'armijo'
-    line_search_options: dict = field(default_factory=dict)
-    restart_threshold: float = 1e-12
-    store_iterates: bool = False
-    record_every: int = 1
-    average: bool = False
-
-    def minimize(self, fun, grad, x0):
-        """Fletcher-Reeves beta with an explicit descent-direction safeguard.
-
-        Restart p=-g whenever g.T*p >= -restart_threshold*||g||*||p||.
-        Armijo plus this safeguard is an implementation choice, not a general
-        nonlinear-CG convergence theorem.
-        """
-        configuration(self)
-        if not np.isfinite(self.restart_threshold) or not 0 <= self.restart_threshold < 1:
-            raise ValueError('restart_threshold must be in [0, 1)')
-        run = Run(self,fun,grad,initial_point(x0))
-        try:
-            run.initialize()
-            run.record()
-            p = -run.g
-            while norm(run.g) > self.tol and run.nit < self.max_iter:
-                if inner(run.g,p) >= -self.restart_threshold*norm(run.g)*norm(p):
-                    p = -run.g
-                alpha = select_step(self,run,run.x,p,run.g,run.value)
-                x = run.x+alpha*p
-                value, g = run.f(x),run.gradient(x)
-                beta = inner(g,g)/inner(run.g,run.g)
-                run.accept(x,value,g,alpha)
-                p = -g+beta*p
-                run.record()
-            if norm(run.g) <= self.tol:
-                return run.finish('converged', 'Gradient norm reached tolerance.')
-            return run.finish('max_iter', 'Maximum update budget reached.')
-        except LineSearchError as exc:
-            return run.finish('line_search_failed',str(exc))
-        except (NonFiniteError,OverflowError) as exc:
-            return run.finish('nonfinite',str(exc))

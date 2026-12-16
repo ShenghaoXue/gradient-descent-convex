@@ -3,7 +3,7 @@
 NumPy implementations of optimization methods, connecting their mathematical
 assumptions and convergence guarantees to working experiments. The scope covers
 convexity and smoothness, Euclidean gradient descent, line search, momentum,
-Newton's method, conjugate gradients, and constrained optimization, with
+Newton's method, linear conjugate gradients, and constrained optimization, with
 explicit limits for nonconvex problems.
 
 - [Mathematical theory](docs/theory.md): definitions, update rules, convergence
@@ -48,10 +48,11 @@ environment lock; see [requirements and recorded environments](docs/reproducibil
 ## Combined notebook
 
 The notebook first calls the five example modules' reusable `run()` and
-`plot(experiment)` functions, then studies MNIST logistic regression, optimizer
-comparisons, regularized Newton and nonlinear CG, ball constraints, ridge
-least squares with linear CG, and hinge-loss SVM. Both SVM experiments use
-the subgradient solver defined in [`examples/svm.py`](examples/svm.py).
+`plot(experiment)` functions. It then compares optimizers on MNIST logistic
+regression, including GD and damped Newton on the regularized objective.
+It also covers ball constraints, ridge least squares with linear CG, and
+hinge-loss SVM. Both SVM experiments use the subgradient solver defined in
+[`examples/svm.py`](examples/svm.py).
 
 ```bash
 jupyter notebook examples/mnist_optimization.ipynb

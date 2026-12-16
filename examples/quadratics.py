@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 from gradient_descent_convex import (
     Quadratic, GradientDescent, HeavyBall, Nesterov, Newton,
-    ConjugateGradient, NonlinearConjugateGradient, conjugate_directions,
+    ConjugateGradient, conjugate_directions,
     exact_quadratic_step, polyak_step, fixed_horizon_step,
 )
 
@@ -52,8 +52,6 @@ def run():
     # Eigenvectors are A-conjugate. Reverse their signs to exercise signed alpha.
     directions = -np.linalg.eigh(A)[1].T
     small["Supplied conjugate directions"] = conjugate_directions(A, objective.b, directions, x0=[2., -1.])
-    small["Nonlinear FR with exact search"] = NonlinearConjugateGradient(line_search=search, tol=1e-10, max_iter=5).minimize(
-        objective.fun, objective.grad, np.zeros(2))
     for result in small.values():
         np.testing.assert_allclose(result.x, optimum, atol=1e-6)
     reports["small SPD"] = {name: summary(result, optimum) for name, result in small.items()}
