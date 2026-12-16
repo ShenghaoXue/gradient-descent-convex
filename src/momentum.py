@@ -10,22 +10,21 @@ def _minimize(solver, fun, grad, x0, lookahead):
     try:
         run.initialize()
         run.record()
-        while norm(run.g) > solver.tol and run.nit < solver.max_iter:
-            z = run.x + solver.momentum*(run.x-previous)
+        while norm(run.grad) > solver.tol and run.nit < solver.max_iter:
+            y = run.x + solver.momentum * (run.x - previous)
             if lookahead:
-                gz = run.gradient(z)
+                grad_y = run.eval_grad(y)
                 # Callable schedules receive the point where the gradient is taken.
-                fz = run.f(z) if callable(solver.step_size) else run.value
-                alpha = step_value(solver.step_size, run.nit, z, fz, gz)
-                x = z-alpha*gz
+                value_y = run.f(y) if callable(solver.step_size) else run.value
+                alpha = step_value(solver.step_size, run.nit, y, value_y, grad_y)
+                x_next = y - alpha * grad_y
             else:
-                alpha = step_value(solver.step_size, run.nit, run.x, run.value, run.g)
-                x = z-alpha*run.g
-            value, g = run.f(x), run.gradient(x)
+                alpha = step_value(solver.step_size, run.nit, run.x, run.value, run.grad)
+                x_next = y - alpha * run.grad
             previous = run.x.copy()
-            run.accept(x, value, g, alpha)
+            run.accept(x_next, run.f(x_next), run.eval_grad(x_next), alpha)
             run.record()
-        if norm(run.g) <= solver.tol:
+        if norm(run.grad) <= solver.tol:
             return run.finish('converged', 'Gradient norm reached tolerance.')
         return run.finish('max_iter', 'Maximum update budget reached.')
     except (NonFiniteError, OverflowError) as exc:

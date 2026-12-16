@@ -16,19 +16,18 @@ class GradientDescent:
     average: bool = False
 
     def minimize(self, fun, grad, x0):
+        """Take steps of size alpha along the negative gradient of fun."""
         configuration(self)
         run = Run(self, fun, grad, initial_point(x0))
         try:
             run.initialize()
             run.record()
-            while norm(run.g) > self.tol and run.nit < self.max_iter:
-                p = -run.g
-                alpha = select_step(self, run, run.x, p, run.g, run.value)
-                x = run.x + alpha*p
-                value, g = run.f(x), run.gradient(x)
-                run.accept(x, value, g, alpha)
+            while norm(run.grad) > self.tol and run.nit < self.max_iter:
+                alpha = select_step(self, run)
+                x_next = run.x - alpha * run.grad
+                run.accept(x_next, run.f(x_next), run.eval_grad(x_next), alpha)
                 run.record()
-            if norm(run.g) <= self.tol:
+            if norm(run.grad) <= self.tol:
                 return run.finish('converged', 'Gradient norm reached tolerance.')
             return run.finish('max_iter', 'Maximum update budget reached.')
         except LineSearchError as exc:

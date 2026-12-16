@@ -26,12 +26,13 @@ class SubgradientDescent:
         try:
             run.initialize()
             run.record()
-            while norm(run.g) > self.tol and run.nit < self.max_iter:
-                alpha = step_value(self.step_size, run.nit, run.x, run.value, run.g)
-                w = run.x - alpha * run.g
-                run.accept(w, run.f(w), run.gradient(w), alpha)
+            while norm(run.grad) > self.tol and run.nit < self.max_iter:
+                w, subgrad = run.x, run.grad
+                alpha = step_value(self.step_size, run.nit, w, run.value, subgrad)
+                w_next = w - alpha * subgrad
+                run.accept(w_next, run.f(w_next), run.eval_grad(w_next), alpha)
                 run.record()
-            if norm(run.g) <= self.tol:
+            if norm(run.grad) <= self.tol:
                 return run.finish("stationary", "Selected subgradient norm reached tolerance.")
             return run.finish("max_iter", "Maximum update budget reached. Hinge loss can increase between updates.")
         except (NonFiniteError, OverflowError) as exc:

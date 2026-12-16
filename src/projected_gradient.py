@@ -17,7 +17,7 @@ class ProjectedGradientDescent:
     def minimize(self, fun, grad, x0, *, project: Callable[[np.ndarray], np.ndarray], convex=True):
         """Minimize ``fun`` using projected gradient descent.
 
-        Stop on ||x-project(x-eta*g)||/eta, including matrix iterates.
+        Stop on ||x - project(x - alpha * grad)|| / alpha, including matrix iterates.
         The initial point is projected onto the feasible set. For nonconvex
         sets a small mapping is a fixed-point criterion, not global optimality.
 
@@ -34,9 +34,10 @@ class ProjectedGradientDescent:
         try:
             run.initialize()
             while True:
-                alpha = step_value(self.step_size, run.nit, run.x, run.value, run.g)
-                proposal = finite_array(project(run.x-alpha*run.g), run.x.shape, 'projection')
-                run.projected = norm(run.x-proposal)/alpha
+                alpha = step_value(self.step_size, run.nit, run.x, run.value, run.grad)
+                x_next = project(run.x - alpha * run.grad)
+                x_next = finite_array(x_next, run.x.shape, 'projection')
+                run.projected = norm(run.x - x_next) / alpha
                 run.record()
                 if run.projected <= self.tol:
                     status = 'converged' if convex else 'stationary'
@@ -44,7 +45,6 @@ class ProjectedGradientDescent:
                                       'Nonconvex projected fixed-point residual reached tolerance; no global guarantee.')
                 if run.nit >= self.max_iter:
                     return run.finish('max_iter', 'Maximum update budget reached; stopping metric is the projected-gradient mapping.')
-                value, g = run.f(proposal), run.gradient(proposal)
-                run.accept(proposal, value, g, alpha)
+                run.accept(x_next, run.f(x_next), run.eval_grad(x_next), alpha)
         except (NonFiniteError, OverflowError) as exc:
             return run.finish('nonfinite', str(exc))

@@ -2,6 +2,7 @@
 from time import perf_counter
 import numbers
 import numpy as np
+from .line_search import armijo_backtracking
 from .results import IterationRecord, OptimizeResult
 
 
@@ -34,8 +35,8 @@ def configuration(solver):
             raise ValueError('momentum must be in [0, 1)')
 
 
-def step_value(rule, iteration, x, value, g):
-    step = rule(iteration, x, value, g) if callable(rule) else rule
+def step_value(rule, iteration, x, value, grad):
+    step = rule(iteration, x, value, grad) if callable(rule) else rule
     positive_scalar(step, 'step_size')
     return float(step)
 
@@ -64,12 +65,12 @@ class Run:
     counters include rejected line-search trials and stopping diagnostics.
     """
     def __init__(self, solver, fun, grad, x):
-        self.solver, self.fun, self.grad = solver, fun, grad
+        self.solver, self.fun, self._grad_fn = solver, fun, grad
         self.start = perf_counter()
         self.nfev = self.njev = self.nhev = self.nmatvec = 0
         self.x = x.copy()
         self.value = float('nan')
-        self.g = np.full_like(x, np.nan)
+        self.grad = np.full_like(x, np.nan)
         self.nit = 0
         self.step = 0.
         self.residual = self.projected = None
@@ -94,24 +95,24 @@ class Run:
         except (OverflowError, NonFiniteError):
             return float("inf")
 
-    def gradient(self, x):
+    def eval_grad(self, x):
         self.njev += 1
-        return finite_array(self.grad(x), x.shape, 'gradient')
+        return finite_array(self._grad_fn(x), x.shape, 'gradient')
 
     def initialize(self):
         self.value = self.f(self.x)
-        self.g = self.gradient(self.x)
+        self.grad = self.eval_grad(self.x)
         self.best_fun = self.value
 
-    def accept(self, x, value, g, step):
+    def accept(self, x, value, grad, step):
         checked = finite_array(x, self.x.shape, 'iterate').copy()
-        g = finite_array(g, self.x.shape, 'gradient')
+        grad = finite_array(grad, self.x.shape, 'gradient')
         if not np.isfinite(value):
             raise NonFiniteError('objective became nonfinite')
         if self.total is not None:
             self.total += self.x
         self.x = checked
-        self.value, self.g, self.step = float(value), g.copy(), float(step)
+        self.value, self.grad, self.step = float(value), grad.copy(), float(step)
         self.nit += 1
         if value < self.best_fun:
             self.best_fun, self.best_x = value, x.copy()
@@ -119,7 +120,7 @@ class Run:
     def record(self, force=False):
         if not force and self.nit % self.solver.record_every:
             return
-        entry = IterationRecord(self.nit, self.value, norm(self.g), self.step,
+        entry = IterationRecord(self.nit, self.value, norm(self.grad), self.step,
                                 perf_counter()-self.start, self.residual, self.projected)
         if self.history and self.history[-1].iteration == self.nit:
             self.history[-1] = entry
@@ -142,14 +143,17 @@ class Run:
             average_x=None if self.total is None else (self.total/self.nit if self.nit else self.x.copy()))
 
 
-def select_step(solver, run, x, p, g, value):
-    from .line_search import armijo_backtracking
+def select_step(solver, run, *, direction=None):
+    """Use the negative gradient for GD line searches or a supplied Newton direction."""
     if solver.line_search is None:
-        return step_value(solver.step_size, run.nit, x, value, g)
+        return step_value(solver.step_size, run.nit, run.x, run.value, run.grad)
+    if direction is None:
+        direction = -run.grad
     if solver.line_search == 'armijo':
-        return armijo_backtracking(run.trial_f, x, p, g, f0=value, **solver.line_search_options)
+        return armijo_backtracking(run.trial_f, run.x, direction, run.grad,
+                                   f0=run.value, **solver.line_search_options)
     if callable(solver.line_search):
-        alpha = solver.line_search(run.trial_f, x, p, g, value)
+        alpha = solver.line_search(run.trial_f, run.x, direction, run.grad, run.value)
         positive_scalar(alpha, 'line-search step')
         return float(alpha)
     raise ValueError("line_search must be None, 'armijo', or callable")

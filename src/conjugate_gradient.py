@@ -55,58 +55,60 @@ class ConjugateGradient:
         threshold = max(self.tol, self.rtol*norm(b))
         try:
             Ax = matvec(x)
-            g = Ax-b
-            value = .5*inner(x, Ax)-inner(b, x)
-            run.value, run.g, run.best_fun = value, g, value
-            run.residual = norm(g)
+            run.grad = Ax - b
+            run.value = run.best_fun = .5 * inner(x, Ax) - inner(b, x)
+            run.residual = norm(run.grad)
             run.record()
-            p = -g
+            # Start with steepest descent, then build A-conjugate directions.
+            p = -run.grad
             while run.residual > threshold and run.nit < self.max_iter:
+                grad = run.grad
                 Ap = matvec(p)
                 curvature = inner(p, Ap)
                 if not np.isfinite(curvature) or curvature <= 0:
                     return run.finish('invalid_curvature', 'Nonpositive search curvature; CG requires an SPD operator.')
-                # Exact line search. CG orthogonality gives -g.T @ p = g.T @ g in v1.
+                # CG orthogonality gives -grad.T @ p = grad.T @ grad in v1.
                 if self.variant == 'v0':
-                    alpha = -inner(g, p) / curvature
+                    alpha = -inner(grad, p) / curvature
                 else:
-                    gg = inner(g, g)
-                    alpha = gg / curvature
-                new_x = run.x+alpha*p
+                    grad_sq = inner(grad, grad)
+                    alpha = grad_sq / curvature
+                x_next = run.x + alpha * p
                 if self.variant == 'v0':
-                    # Version 0 recomputes g and uses A-conjugacy beta.
-                    new_Ax = matvec(new_x)
-                    new_g = new_Ax-b
+                    Ax_next = matvec(x_next)
+                    grad_next = Ax_next - b
                 else:
-                    new_g = g+alpha*Ap
-                    new_Ax = new_g+b
-                new_value = .5*inner(new_x, new_Ax)-inner(b, new_x)
-                if not np.isfinite(new_value):
+                    grad_next = grad + alpha * Ap
+                    Ax_next = grad_next + b
+                value_next = .5 * inner(x_next, Ax_next) - inner(b, x_next)
+                if not np.isfinite(value_next):
                     raise NonFiniteError('quadratic objective became nonfinite')
-                run.accept(new_x, new_value, new_g, alpha)
-                run.residual = norm(new_g)
+                run.accept(x_next, value_next, grad_next, alpha)
+                run.residual = norm(grad_next)
                 run.record()
                 if run.residual <= threshold:
                     # Verify the true residual before claiming convergence.
                     actual_Ax = matvec(run.x)
-                    actual_g = actual_Ax-b
-                    run.g, run.residual = actual_g, norm(actual_g)
-                    run.value = .5*inner(run.x, actual_Ax)-inner(b, run.x)
+                    run.grad = actual_Ax - b
+                    run.residual = norm(run.grad)
+                    run.value = .5 * inner(run.x, actual_Ax) - inner(b, run.x)
                     if run.residual <= threshold:
                         return run.finish('converged', 'Absolute/relative true residual tolerance reached.')
                     # Residual replacement: restart if recursive residual drifted.
-                    g, p = actual_g, -actual_g
+                    p = -run.grad
                     continue
-                beta = inner(Ap, new_g)/curvature if self.variant == 'v0' else inner(new_g, new_g)/gg
-                p = -new_g+beta*p
-                g = new_g
+                if self.variant == 'v0':
+                    beta = inner(Ap, grad_next) / curvature
+                else:
+                    beta = inner(grad_next, grad_next) / grad_sq
+                p = -grad_next + beta * p
             if run.residual <= threshold:
                 return run.finish('converged', 'Absolute/relative residual tolerance reached.')
             # Publish the actual residual, even after an exhausted budget.
             actual_Ax = matvec(run.x)
-            run.g = actual_Ax-b
-            run.residual = norm(run.g)
-            run.value = .5*inner(run.x, actual_Ax)-inner(b, run.x)
+            run.grad = actual_Ax - b
+            run.residual = norm(run.grad)
+            run.value = .5 * inner(run.x, actual_Ax) - inner(b, run.x)
             return run.finish('max_iter', 'Maximum update budget reached.')
         except (NonFiniteError, OverflowError) as exc:
             return run.finish('nonfinite', str(exc))
@@ -140,9 +142,9 @@ def conjugate_directions(A, b, directions, x0=None, *, tol=1e-8,
     matvec = _operator(A, b, None, run)
     try:
         Ax = matvec(x)
-        run.value, run.g = .5*inner(x,Ax)-inner(b,x), Ax-b
-        run.best_fun = run.value
-        run.residual = norm(run.g)
+        run.grad = Ax - b
+        run.value = run.best_fun = .5 * inner(x, Ax) - inner(b, x)
+        run.residual = norm(run.grad)
         run.record()
         if run.residual <= tol:
             return run.finish('converged', 'Gradient norm reached tolerance.')
@@ -157,12 +159,13 @@ def conjugate_directions(A, b, directions, x0=None, *, tol=1e-8,
         for p, Ap in zip(D[:solver.max_iter], AD[:solver.max_iter]):
             if run.residual <= tol:
                 return run.finish('converged', 'Gradient norm reached tolerance.')
-            alpha = -inner(run.g, p) / inner(p, Ap)
-            new_x = run.x+alpha*p
-            Ax = matvec(new_x)
-            value, g = .5*inner(new_x,Ax)-inner(b,new_x), Ax-b
-            run.accept(new_x,value,g,alpha)
-            run.residual = norm(g)
+            alpha = -inner(run.grad, p) / inner(p, Ap)
+            x_next = run.x + alpha * p
+            Ax_next = matvec(x_next)
+            grad_next = Ax_next - b
+            value_next = .5 * inner(x_next, Ax_next) - inner(b, x_next)
+            run.accept(x_next, value_next, grad_next, alpha)
+            run.residual = norm(grad_next)
             run.record()
         if run.residual <= tol:
             return run.finish('converged', 'Gradient norm reached tolerance.')

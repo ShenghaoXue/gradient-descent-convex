@@ -30,21 +30,20 @@ class Newton:
         try:
             run.initialize()
             run.record()
-            while norm(run.g) > self.tol and run.nit < self.max_iter:
+            while norm(run.grad) > self.tol and run.nit < self.max_iter:
                 run.nhev += 1
                 H = finite_array(hess(run.x), (x.size, x.size), 'Hessian')
                 try:
-                    p = np.linalg.solve(H, -run.g)
+                    direction = np.linalg.solve(H, -run.grad)
                 except np.linalg.LinAlgError:
                     return run.finish('singular_hessian', 'Hessian solve failed; no fallback or regularization was applied.')
-                if self.line_search is not None and inner(run.g, p) >= 0:
+                if self.line_search is not None and inner(run.grad, direction) >= 0:
                     return run.finish('invalid_curvature', 'Newton direction is not a descent direction; no fallback was applied.')
-                alpha = select_step(self, run, run.x, p, run.g, run.value)
-                new_x = run.x+alpha*p
-                value, g = run.f(new_x), run.gradient(new_x)
-                run.accept(new_x, value, g, alpha)
+                alpha = select_step(self, run, direction=direction)
+                x_next = run.x + alpha * direction
+                run.accept(x_next, run.f(x_next), run.eval_grad(x_next), alpha)
                 run.record()
-            if norm(run.g) <= self.tol:
+            if norm(run.grad) <= self.tol:
                 return run.finish('converged', 'Gradient norm reached tolerance.')
             return run.finish('max_iter', 'Maximum update budget reached.')
         except LineSearchError as exc:
