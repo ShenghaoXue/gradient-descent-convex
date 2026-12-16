@@ -6,7 +6,7 @@ from .projected_gradient import ProjectedGradientDescent
 from .newton import Newton
 from .conjugate_gradient import ConjugateGradient, conjugate_directions
 from .line_search import armijo_backtracking, LineSearchError
-from .step_sizes import polyak_step, fixed_horizon_step
+from .step_sizes import fixed_step
 from .projections import (project_box, project_ball, project_coordinate_halfspace,
                           project_sphere, project_sparse, project_low_rank)
 from .objectives import Quadratic, LeastSquares, LogisticRegression, HingeSVM, sigmoid, classification_error
@@ -15,8 +15,8 @@ __version__ = "0.1.0"
 __all__ = [
     "OptimizeResult", "IterationRecord", "GradientDescent", "HeavyBall", "Nesterov",
     "ProjectedGradientDescent", "Newton", "ConjugateGradient", "conjugate_directions",
-    "armijo_backtracking", "LineSearchError", "polyak_step",
-    "fixed_horizon_step", "project_box", "project_ball", "project_coordinate_halfspace",
+    "armijo_backtracking", "LineSearchError", "fixed_step",
+    "project_box", "project_ball", "project_coordinate_halfspace",
     "project_sphere", "project_sparse", "project_low_rank", "Quadratic", "LeastSquares",
     "LogisticRegression", "HingeSVM", "sigmoid", "classification_error",
 ]

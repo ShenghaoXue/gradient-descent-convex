@@ -11,7 +11,7 @@ constraints are identified explicitly.
 
 | Theory | Implementation | Demonstration |
 | --- | --- | --- |
-| Gradient descent and step selection | [GD](../src/gradient_descent.py), [Armijo backtracking](../src/line_search.py), [step sizes](../src/step_sizes.py) | [Quadratics](../examples/quadratics.py), MNIST logistic regression |
+| Gradient descent and step selection | [GD](../src/gradient_descent.py), [Armijo backtracking](../src/line_search.py), [fixed step](../src/step_sizes.py) | [Quadratics](../examples/quadratics.py), MNIST logistic regression |
 | Subgradients and averaging | [Hinge-loss SVM example](../examples/svm.py) | 2D and MNIST classification |
 | Convex and nonconvex constraints | [Projected GD](../src/projected_gradient.py), [projections](../src/projections.py) | [Constraints](../examples/constrained_optimization.py), MNIST ball constraint |
 | Newton and momentum | [Newton](../src/newton.py), [momentum](../src/momentum.py) | [Rosenbrock](../examples/rosenbrock.py), quadratics, MNIST |
@@ -180,7 +180,7 @@ f(x_k)-f^\star\le\frac{R^2}{2\underline\alpha k},
 
 `armijo_backtracking` defaults to `c=1e-4`, so this particular convex constant is not its default guarantee. It rejects nonfinite trial objectives and has finite `max_backtracks` and `min_step` limits; reaching those limits raises `LineSearchError`. A zero or non-descent direction is rejected before searching.
 
-## Subgradient methods, averaging, and Polyak steps
+## Subgradient methods and averaging
 
 A subgradient $`g\in\partial f(x)`$ of a convex function satisfies $`f(y)\ge f(x)+g^\top(y-x)`$ for all $`y`$. The [hinge-loss SVM example](../examples/svm.py) uses $`x_{k+1}=x_k-\eta_k g_k`$. Its objective values need not decrease at each iteration.
 
@@ -201,7 +201,7 @@ f(\bar x_T)-f^\star
 
 The best objective among those same pre-update iterates obeys the same bound. Setting $`\eta=R/(G\sqrt T)`$ gives $`RG/\sqrt T`$. This is an average/best-iterate guarantee, not a general last-iterate guarantee.
 
-The API `fixed_horizon_step(R, L, T)` calls this subgradient bound `L`; its meaning here is $`G`$, not the smoothness constant. It requires $`R,G\gt 0`$ and an integer $`T\ge1`$. With `average=True`, the result's `average_x` averages exactly $`x_0,\ldots,x_{T-1}`$ after $`T`$ accepted updates, independently of history subsampling.
+[`fixed_step(R, L, T)`](../src/step_sizes.py) returns this constant step size. Its argument `L` denotes the subgradient bound $`G`$. Both `R` and `L` must be positive and finite, and `T` must be a positive integer. With `average=True`, the result's `average_x` averages exactly $`x_0,\ldots,x_{T-1}`$ after $`T`$ accepted updates, independently of history subsampling.
 
 For arbitrary positive steps, the corresponding best-iterate bound is
 
@@ -213,21 +213,7 @@ For arbitrary positive steps, the corresponding best-iterate bound is
 
 It also bounds the objective gap of the step-weighted average $`\sum_k\eta_kx_k/\sum_k\eta_k`$. The solver's uniform `average_x` is not this weighted average when steps vary. For the regularized hinge objective, the quadratic term makes subgradients globally unbounded; a valid bound along the iterates or on a bounded domain is needed before applying these results.
 
-When the **true** optimal value is known, the Polyak step is
-
-```math
-\eta_k=\frac{f(x_k)-f^\star}{\|g_k\|^2}.
-```
-
-For convex $`f`$ away from optimality, its defining subgradient inequality implies
-
-```math
-\|x_{k+1}-x^\star\|^2
-\le\|x_k-x^\star\|^2-
-\frac{(f(x_k)-f^\star)^2}{\|g_k\|^2}.
-```
-
-Thus $`\min_{k\lt T}(f(x_k)-f^\star)\le GR/\sqrt T`$ when the same subgradient bound holds. Distance decreases, but the objective need not decrease monotonically. `polyak_step` checks finite inputs and a nonnegative gap, but cannot verify that the supplied value is the true optimum. A zero gradient with a positive gap is invalid. At optimality the step is zero, so callers must stop before passing it to a solver interface requiring a positive step. A zero selected subgradient proves convex optimality, but a nonzero selection does not exclude $`0\in\partial f(x)`$. The `stationary` status concerns the chosen subgradient; it is not a prescribed objective-gap tolerance.
+A zero selected subgradient proves convex optimality, but a nonzero selection does not exclude $`0\in\partial f(x)`$. The SVM solver reports `stationary` when the norm of the selected subgradient is at most `tol`.
 
 ## Projection methods and constrained optimality
 

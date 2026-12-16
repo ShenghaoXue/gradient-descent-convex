@@ -1,12 +1,11 @@
-"""SPD quadratics with conjugate gradients, supplied directions, and Polyak steps."""
+"""SPD quadratic benchmarks and a fixed-step averaging example."""
 import argparse
 import json
 from pathlib import Path
 import numpy as np
 from gradient_descent_convex import (
     Quadratic, GradientDescent, HeavyBall, Nesterov, Newton,
-    ConjugateGradient, conjugate_directions,
-    polyak_step, fixed_horizon_step,
+    ConjugateGradient, conjugate_directions, fixed_step,
 )
 
 
@@ -45,8 +44,6 @@ def run():
     small = {
         "CG v0": ConjugateGradient(variant="v0", max_iter=2).solve(A, objective.b)
     }
-    small["Polyak"] = GradientDescent(step_size=lambda t, x, value, g: polyak_step(value, g, objective.fun(optimum)),
-                                      max_iter=2000, tol=1e-7).minimize(objective.fun, objective.grad, np.zeros(2))
     # Eigenvectors are A-conjugate. Reverse their signs to exercise signed alpha.
     directions = -np.linalg.eigh(A)[1].T
     small["Supplied conjugate directions"] = conjugate_directions(A, objective.b, directions, x0=[2., -1.])
@@ -59,7 +56,7 @@ def run():
     fun = lambda x: float(np.sqrt(1+x[0]**2)-1)
     grad = lambda x: x/np.sqrt(1+x*x)
     T = 400
-    averaged = GradientDescent(step_size=fixed_horizon_step(2., 1., T), max_iter=T, tol=0., average=True).minimize(fun, grad, [2.])
+    averaged = GradientDescent(step_size=fixed_step(2., 1., T), max_iter=T, tol=0., average=True).minimize(fun, grad, [2.])
     reports["fixed horizon"] = {"updates": averaged.nit, "average_value": fun(averaged.average_x),
                                  "best_value": averaged.best_fun, "theoretical_gap_bound": 2/np.sqrt(T),
                                  "average_convention": "x0 through x_(T-1)"}
