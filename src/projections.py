@@ -1,4 +1,4 @@
-"""Closest points Π_Ω(x) in Euclidean or Frobenius distance."""
+"""Projections for vectors and matrices."""
 import numpy as np
 
 
@@ -15,7 +15,7 @@ def _radius(radius):
 
 
 def project_box(x, lower=0.0, upper=1.0):
-    """Projection onto elementwise closed bounds (infinite bounds allowed)."""
+    """Clip each entry to its bounds, allowing infinite limits."""
     x = _array(x)
     lower = np.broadcast_to(lower, x.shape)
     upper = np.broadcast_to(upper, x.shape)
@@ -27,7 +27,7 @@ def project_box(x, lower=0.0, upper=1.0):
 
 
 def project_ball(x, radius=1.0):
-    """Keep x if it lies in the ball. Otherwise return radius * x / ||x||."""
+    """Project x onto the closed ball centered at zero."""
     x = _array(x)
     _radius(radius)
     scale = np.max(np.abs(x))
@@ -42,10 +42,9 @@ def project_ball(x, radius=1.0):
 
 
 def project_coordinate_halfspace(x, index=0, bound=0.0, side="lower"):
-    """Clip one coordinate to x_i >= bound, or x_i <= bound for side='upper'.
+    """Apply a lower or upper bound to one coordinate.
 
-    The default constrains the first coordinate (index 0) to be nonnegative.
-    For matrices use a flattened index or a single (row, column) pair.
+    Use a flat index or a (row, column) pair for matrices.
     """
     p = _array(x).copy()
     if not np.isfinite(bound) or side not in ("lower", "upper"):
@@ -59,7 +58,7 @@ def project_coordinate_halfspace(x, index=0, bound=0.0, side="lower"):
 
 
 def project_sphere(x, radius=1.0):
-    """Return radius * x / ||x|| on the sphere, choosing radius * e_1 at zero."""
+    """Project onto the sphere, using the first axis for zero input."""
     x = _array(x)
     _radius(radius)
     scale = np.max(np.abs(x))
@@ -72,10 +71,9 @@ def project_sphere(x, radius=1.0):
 
 
 def project_sparse(x, s=None, *, k=None):
-    """Project onto B_{s,n} by keeping the s largest magnitudes.
+    """Keep the s entries of largest magnitude and zero the rest.
 
-    Preserve signs and break ties by the first flattened index. The earlier
-    keyword k is an alias for s.
+    Ties favor earlier flat indices. The keyword k is an alias for s.
     """
     x = _array(x)
     if s is not None and k is not None:
@@ -90,11 +88,7 @@ def project_sparse(x, s=None, *, k=None):
 
 
 def project_low_rank(x, r=None, *, rank=None):
-    """Project X onto L_{r,n,m} in Frobenius distance.
-
-    Truncate X = U Σ Vᵀ to the r largest singular values. For ties, NumPy's
-    SVD chooses a basis. The earlier keyword rank is an alias for r.
-    """
+    """Find a nearest matrix of rank at most r. Use r or its alias rank."""
     X = _array(x)
     if X.ndim != 2:
         raise ValueError("low-rank projection requires a matrix")

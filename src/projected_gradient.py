@@ -1,4 +1,4 @@
-"""Projected gradient descent for convex and nonconvex feasible sets."""
+"""Projected gradient descent."""
 from collections.abc import Callable
 from dataclasses import dataclass
 import numpy as np
@@ -15,20 +15,10 @@ class ProjectedGradientDescent:
     average: bool = False
 
     def minimize(self, fun, grad, x0, *, project: Callable[[np.ndarray], np.ndarray], convex=True):
-        """Minimize ``fun`` using projected gradient descent.
+        """Project x0 and each gradient step onto the feasible set.
 
-        Start at the feasible point Π_Ω(x0). At iteration t, take a gradient
-        step y_next = x_t - mu_t * grad_t, then set x_next = Π_Ω(y_next).
-        The stopping test is ||x_t - x_next|| / mu_t <= tol, using the
-        Frobenius norm for matrices.
-
-        Parameters
-        ----------
-        project : callable
-            Select a closest feasible point Π_Ω(y). See projections.py.
-        convex : bool
-            For nonconvex Ω, pass False to report a projected fixed point
-            without a global optimality guarantee.
+        Supply a nearest-point function as project. For nonconvex sets, pass
+        convex=False to report 'stationary' when the tolerance is met.
         """
         configuration(self)
         x0 = initial_point(x0)

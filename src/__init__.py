@@ -1,4 +1,4 @@
-"""Handwritten optimization algorithms and reproducible benchmark objectives."""
+"""NumPy optimizers and benchmark objectives."""
 from .results import OptimizeResult, IterationRecord
 from .gradient_descent import GradientDescent
 from .momentum import HeavyBall, Nesterov

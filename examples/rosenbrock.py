@@ -1,4 +1,4 @@
-"""Nonconvex Rosenbrock problem with coefficient 200."""
+"""Compare Newton and gradient descent on the Rosenbrock function."""
 import argparse
 import json
 from pathlib import Path
@@ -19,7 +19,7 @@ def hess(x):
 
 
 def run():
-    """Compare solvers and return their reports and optimization results."""
+    """Return the comparison report and solver results."""
     common = dict(max_iter=20000, tol=1e-8)
     x0 = np.array([-1.2, 1.])
     # Start each Armijo search at 1 and halve the step after each rejection.
@@ -40,7 +40,7 @@ def run():
 
 
 def plot(experiment):
-    """Return convergence plots without rerunning the experiment."""
+    """Plot objective values and gradient norms."""
     import matplotlib.pyplot as plt
 
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))

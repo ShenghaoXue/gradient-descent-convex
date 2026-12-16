@@ -1,4 +1,4 @@
-"""SPD quadratic benchmarks and a fixed-step averaging example."""
+"""Benchmark quadratic solvers and demonstrate iterate averaging."""
 import argparse
 import json
 from pathlib import Path
@@ -17,7 +17,7 @@ def summary(result, x_star):
 
 
 def run():
-    """Compute the quadratic benchmarks and return reports and solver results."""
+    """Return benchmark reports and solver results."""
     all_runs, reports = {}, {}
     for n in (20, 100):
         diagonal = np.arange(1., n+1)
@@ -82,7 +82,7 @@ def run():
 
 
 def plot(experiment):
-    """Return a figure comparing the diagonal quadratic runs."""
+    """Plot objective gaps and distances to each minimizer."""
     import matplotlib.pyplot as plt
 
     fig, axes = plt.subplots(2, 2, figsize=(11, 7))

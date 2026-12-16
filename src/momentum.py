@@ -1,9 +1,4 @@
-"""Heavy ball and Nesterov acceleration.
-
-``step_size`` supplies mu_t and ``momentum`` supplies beta. Histories and
-schedules start at t = 0 with x_{-1} = x_0, so the first update has no
-momentum contribution.
-"""
+"""Gradient descent with momentum."""
 from dataclasses import dataclass
 from .validation import configuration, initial_point, Run, norm, NonFiniteError, step_value
 
@@ -40,7 +35,7 @@ def _minimize(solver, fun, grad, x0, lookahead):
 
 @dataclass
 class HeavyBall:
-    """Take a gradient step at x_t and add beta times the last displacement."""
+    """Use heavy-ball momentum with gradients at the current point."""
 
     step_size: object = .01
     momentum: float = .9
@@ -56,7 +51,7 @@ class HeavyBall:
 
 @dataclass
 class Nesterov:
-    """Extrapolate to y_t and take a gradient step from y_t."""
+    """Use Nesterov momentum with gradients at the lookahead point."""
 
     step_size: object = .01
     momentum: float = .9

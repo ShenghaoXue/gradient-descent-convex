@@ -1,8 +1,4 @@
-"""Minimize Phi(x) = 1/2 x.T A x - b.T x for symmetric positive definite A.
-
-The residual r_t = A x_t - b equals the gradient of Phi at x_t. P_t is
-the search direction. A suffix "_next" denotes the index t + 1.
-"""
+"""Conjugate gradient and conjugate direction solvers."""
 from dataclasses import dataclass
 import numpy as np
 from .validation import (configuration, initial_point, Run, norm, inner,
@@ -54,13 +50,10 @@ class ConjugateGradient:
     average: bool = False
 
     def solve(self, A, b, x0=None, *, dimension=None):
-        """Solve SPD A x = b until ||Ax - b|| <= max(tol, rtol * ||b||).
+        """Solve Ax = b for symmetric positive definite A.
 
-        Version 0 evaluates the gradient at each new point. Version 1 uses
-        a residual recurrence and checks the true residual before stopping.
-        Dense matrices are checked for symmetry and each search direction
-        must have positive curvature. A callable requires explicit dimension and
-        the caller is responsible for its symmetry and positive definiteness.
+        Pass dimension=len(b) for callable A. The true residual must meet
+        either the absolute or relative tolerance for convergence.
         """
         configuration(self)
         positive_scalar(self.rtol, 'rtol', allow_zero=True)
@@ -133,12 +126,7 @@ class ConjugateGradient:
 def conjugate_directions(A, b, directions, x0=None, *, tol=1e-8,
                          max_iter=None, store_iterates=False, record_every=1,
                          check_conjugacy=True):
-    """Minimize Phi along supplied A-conjugate row vectors P_t.
-
-    The line search allows signed alpha_t because P_t can point uphill.
-    Incomplete sets minimize over x0 + span(P_0, ..., P_{m-1}). Zero directions and
-    non-conjugate direction sets (when checked) are rejected.
-    """
+    """Minimize the quadratic along nonzero A-conjugate directions given as rows."""
     b = initial_point(b)
     if b.ndim != 1:
         raise ValueError('b must be a vector')

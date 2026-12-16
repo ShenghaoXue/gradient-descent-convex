@@ -1,8 +1,4 @@
-"""Least-squares ellipse fitting; use --data for a two-column CSV.
-
-Without --data, generate a seeded noisy ellipse rather than redistributing the
-reference dataset. The objective is the unnormalized sum of squared residuals.
-"""
+"""Fit an ellipse to generated points or a two-column CSV supplied with --data."""
 import argparse
 import json
 from pathlib import Path
@@ -11,7 +7,7 @@ from gradient_descent_convex import GradientDescent, LeastSquares
 
 
 def run(data=None):
-    """Fit the ellipse and return its report, samples, and optimization result."""
+    """Return the fit report, sample points, and solver result."""
     if data is not None:
         points = np.loadtxt(data, delimiter=",")
         source = str(data)
@@ -39,7 +35,7 @@ def run(data=None):
 
 
 def plot(experiment):
-    """Return a figure for an existing experiment without rerunning the solver."""
+    """Plot the sample points and fitted ellipse."""
     import matplotlib.pyplot as plt
 
     points, result = experiment["points"], experiment["result"]

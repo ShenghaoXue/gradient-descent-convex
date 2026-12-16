@@ -1,4 +1,4 @@
-"""Load and verify MNIST CSV or IDX files, preserving the train and test splits."""
+"""Load and verify MNIST training and test data."""
 from dataclasses import dataclass
 from pathlib import Path
 import gzip
@@ -43,7 +43,7 @@ def _validate_images_labels(images, labels):
 
 
 def load_mnist_csv(path, *, split):
-    """Load headerless label-plus-784-pixels CSV, without repartitioning rows."""
+    """Read a headerless CSV with a label and 784 pixels per row."""
     if split not in {"train", "test"}:
         raise ValueError("split must be 'train' or 'test'")
     data = np.loadtxt(path, delimiter=",", dtype=np.float32, ndmin=2)
@@ -54,7 +54,7 @@ def load_mnist_csv(path, *, split):
 
 
 def read_idx(path):
-    """Read an unsigned-byte IDX image or label file (optionally gzipped)."""
+    """Read unsigned-byte IDX images or labels, optionally gzipped."""
     path = Path(path)
     raw = gzip.decompress(path.read_bytes()) if path.suffix == ".gz" else path.read_bytes()
     if len(raw) < 8 or raw[:3] != b"\x00\x00\x08" or raw[3] not in (1, 3):
@@ -79,11 +79,7 @@ def _md5(path):
 
 
 def download_mnist(directory):
-    """Download/cache all official-split IDX gzip files, verifying each checksum.
-
-    Existing corrupt files fail explicitly. Remove a damaged cache file to retry.
-    Downloads are written to .part files and renamed only after verification.
-    """
+    """Download missing MNIST archives and verify each archive's checksum."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     paths = []
@@ -108,10 +104,9 @@ def download_mnist(directory):
 
 
 def load_mnist(directory="data/mnist", *, download=False):
-    """Return (train, test), preferring paired CSVs, otherwise the IDX files.
+    """Return (train, test) from paired CSVs or IDX files.
 
-    A partial CSV pair is an error so accidentally mixing different sources does
-    not happen silently. The supplied directory is never searched recursively.
+    CSVs take precedence. Providing only one raises FileNotFoundError.
     """
     directory = Path(directory)
     csv_paths = [directory / f"mnist_{split}.csv" for split in ("train", "test")]

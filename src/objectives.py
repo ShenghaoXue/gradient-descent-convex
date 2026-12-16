@@ -1,4 +1,4 @@
-"""Vectorized objectives with matching analytic derivatives and no intercept."""
+"""Objectives and derivatives for models without an intercept."""
 import numpy as np
 
 
@@ -27,14 +27,14 @@ def _penalty(value):
 
 
 def sigmoid(z):
-    """Stable sigmoid, including margins whose direct exponential overflows."""
+    """Compute the sigmoid without overflow."""
     z = np.asarray(z, dtype=float)
     t = np.exp(-np.abs(z))
     return np.where(z >= 0, 1 / (1 + t), t / (1 + t))
 
 
 class Quadratic:
-    """f(x) = 0.5 x.T A x - b.T x + constant, for symmetric A."""
+    """Quadratic with symmetric Hessian A and linear coefficients -b."""
     def __init__(self, A, b, constant=0.0):
         self.A, self.b = _data(A, b)
         if self.A.shape[0] != self.A.shape[1] or not np.allclose(self.A, self.A.T):
@@ -56,7 +56,7 @@ class Quadratic:
 
 
 class LeastSquares:
-    """Mean half squared residual plus l2/2 * ||w||² (all weights penalized)."""
+    """Half the mean squared error with optional L2 regularization."""
     def __init__(self, X, y, l2=0.0):
         self.X, self.y = _data(X, y)
         self.l2 = _penalty(l2)
@@ -76,7 +76,7 @@ class LeastSquares:
 
 
 class LogisticRegression:
-    """Mean log(1+exp(-y Xw)) plus l2/2 * ||w||²; labels are +/-1."""
+    """Mean logistic loss for ±1 labels with optional L2 regularization."""
     def __init__(self, X, y, l2=0.0):
         self.X, self.y = _data(X, y, binary=True)
         self.l2 = _penalty(l2)
@@ -97,10 +97,9 @@ class LogisticRegression:
 
 
 class HingeSVM:
-    """L2-regularized hinge objective: 0.5 ||w||² + penalty * sum(max(0,1-y Xw)).
+    """L2-regularized SVM with summed or averaged hinge loss for ±1 labels.
 
-    reduction='mean' divides the hinge term by N and changes the objective.
-    At margin exactly 1, the inactive branch (zero hinge subgradient) is chosen.
+    Samples at margin one contribute zero to the hinge subgradient.
     """
     def __init__(self, X, y, penalty=1.0, reduction="sum"):
         self.X, self.y = _data(X, y, binary=True)
@@ -121,7 +120,7 @@ class HingeSVM:
 
 
 def classification_error(X, y, w):
-    """Fraction sign(Xw) != y. A zero score counts as an error for either label."""
+    """Return the misclassification rate, counting zero scores as errors."""
     X, y = np.asarray(X), np.asarray(y)
     if X.ndim != 2 or y.shape != (len(X),) or not len(y) or not np.all(np.isin(y, [-1, 1])):
         raise ValueError("require nonempty X and matching +/-1 labels")

@@ -1,4 +1,4 @@
-"""Shared validation and bookkeeping, without a solver inheritance hierarchy."""
+"""Shared solver validation and bookkeeping."""
 from time import perf_counter
 import numbers
 import numpy as np
@@ -7,7 +7,7 @@ from .results import IterationRecord, OptimizeResult
 
 
 class NonFiniteError(FloatingPointError):
-    """An objective, derivative, or accepted iterate is not finite."""
+    """A solver evaluation or iterate was nonfinite."""
 
 
 def initial_point(x0):
@@ -36,7 +36,7 @@ def configuration(solver):
 
 
 def step_value(rule, t, x_t, f_t, grad_t):
-    """Evaluate a constant or scheduled step at the gradient evaluation point."""
+    """Return a validated constant or scheduled step size."""
     mu_t = rule(t, x_t, f_t, grad_t) if callable(rule) else rule
     positive_scalar(mu_t, 'step_size')
     return float(mu_t)
@@ -60,11 +60,7 @@ def finite_array(value, shape, name):
 
 
 class Run:
-    """Record accepted updates; optional averages use x^(0) through x^(nit-1).
-
-    ``iterates`` stores only the points recorded in ``history``. Evaluation
-    counters include rejected line-search trials and stopping diagnostics.
-    """
+    """Track evaluations, accepted updates, and optional iterate averages."""
     def __init__(self, solver, fun, grad, x):
         self.solver, self.fun, self._grad_fn = solver, fun, grad
         self.start = perf_counter()
@@ -89,7 +85,7 @@ class Run:
         return value
 
     def trial_f(self, x):
-        """Count a trial but let a line search reject nonfinite domain values."""
+        """Count a trial and leave nonfinite values to the line search."""
         self.nfev += 1
         try:
             return float(self.fun(x))
@@ -145,7 +141,7 @@ class Run:
 
 
 def select_step(solver, run):
-    """Choose the step size for gradient descent."""
+    """Choose a step from a rule or line search."""
     if solver.line_search is None:
         return step_value(solver.step_size, run.nit, run.x, run.value, run.grad)
     p_t = -run.grad

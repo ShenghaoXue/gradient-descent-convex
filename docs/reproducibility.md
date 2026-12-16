@@ -81,7 +81,9 @@ accepted updates, so a stopping criterion may end a run earlier.
 | full | 100,000 | 10,000 | 2,000 | 25 | 3,000 | 300 | 5,000 | 100 |
 
 The five small examples have fixed settings. [Rosenbrock](../examples/rosenbrock.py)
-compares full Newton with fixed-step GD and Armijo GD. MNIST extensions use logistic regularization 0.01, ball radius 1, and ridge regularization 0.1.
+uses a coefficient of 200 and compares full Newton with fixed-step GD and
+Armijo GD. MNIST extensions use logistic regularization 0.01, ball radius 1,
+and ridge regularization 0.1.
 Regularized logistic, constrained logistic, ridge, and hinge SVM are distinct
 objectives; compare losses only for matching problems. Unregularized logistic
 regression on separable data may lack a finite minimizer.
@@ -99,8 +101,9 @@ evaluations and `T + 1` evaluations each of the objective and gradient.
 
 Armijo GD defaults to `mu0=1`, `beta=0.8` and `gamma=0.5`. To reproduce
 the previous defaults, set `line_search_options` to
-`dict(mu0=1, beta=0.5, gamma=1e-4, max_backtracks=50)`. The current budget
-allows 170 reductions so a factor of 0.8 can reach the `1e-16` step floor.
+`dict(mu0=1, beta=0.5, gamma=1e-4, max_backtracks=50)`. The default
+`max_backtracks=170` allows up to 170 reductions after the initial trial.
+The search stops before testing a step below `min_step=1e-16`.
 The Rosenbrock example uses `beta=0.5` and `gamma=0.2`. The MNIST
 comparison uses `mu0=0.1` with the default `beta` and `gamma`.
 The historical benchmark keys `initial_step`, `shrink` and `c` remain aliases
@@ -123,8 +126,13 @@ Smooth methods stop on gradient norm, CG on true residual norm at most
 `max(tol, rtol * ||b||)`, and projected GD on its projected-gradient mapping.
 A nonzero selected subgradient does not exclude nonsmooth optimality.
 
-History includes the initial and final points; `record_every` samples intermediate
-records without changing updates. `store_iterates=True` retains aligned iterates.
+History includes the initial and final points. Each record's `step_size` is zero
+at the start and then gives the step that reached that point. For CG this is
+the signed step along the search direction. CG records `residual_norm` and
+projected GD records the mapping norm in `projected_grad_norm`.
+
+`record_every` samples intermediate records without changing updates.
+`store_iterates=True` retains aligned iterates.
 `best_x`/`best_fun` include initial and final points. `average=True` averages
 pre-update points through update `nit - 1` (or returns the initial point if no
 update occurs), independently of history sampling. Evaluation counters include

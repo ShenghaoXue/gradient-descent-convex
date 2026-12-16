@@ -1,9 +1,9 @@
-"""Armijo backtracking along a descent direction."""
+"""Armijo line search."""
 import numpy as np
 
 
 class LineSearchError(RuntimeError):
-    """A finite acceptable step could not be found within the search budget."""
+    """No acceptable step was found within the search limits."""
 
 
 def _parameter(name, value, alias, old_value, default):
@@ -17,17 +17,10 @@ def _parameter(name, value, alias, old_value, default):
 def armijo_backtracking(fun, x, p, g, *, f0=None, mu0=None, beta=None, gamma=None,
                         max_backtracks=170, min_step=1e-16,
                         initial_step=None, shrink=None, c=None):
-    """Find mu with f(x + mu*p) <= f(x) + gamma*mu*(g.T @ p).
+    """Return the first acceptable step along the descent direction p.
 
-    By default, each search starts at mu0=1 and multiplies mu by beta=0.8
-    on rejection. With gamma=0.5, the objective must decrease by at least
-    half the amount predicted by the linear approximation.
-    The older names initial_step, shrink and c are aliases for mu0, beta and
-    gamma. The gradient g and optional value f0 are evaluated at x.
-
-    Gradient descent uses p = -g and stops before the search at a stationary
-    point. max_backtracks counts reductions after the first trial, and
-    min_step limits how small a step may be tested.
+    Supply the gradient g and optional value f0 at x. Defaults are mu0=1,
+    beta=0.8 and gamma=0.5. Exhausting the search raises LineSearchError.
     """
     mu0 = _parameter("mu0", mu0, "initial_step", initial_step, 1.0)
     beta = _parameter("beta", beta, "shrink", shrink, 0.8)

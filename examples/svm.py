@@ -1,4 +1,4 @@
-"""Two-dimensional hinge SVM; optionally supply a CSV with x1,x2,label columns."""
+"""Fit a 2D SVM to generated samples or a CSV with x1,x2,label columns."""
 import argparse
 import json
 from dataclasses import dataclass
@@ -12,7 +12,7 @@ from gradient_descent_convex.validation import (
 
 @dataclass
 class SubgradientDescent:
-    """Fit the hinge-loss SVM in this example and the MNIST notebook."""
+    """Fit a hinge-loss SVM by subgradient descent."""
     step_size: object = 1e-4
     max_iter: int = 1000
     tol: float = 0.
@@ -40,7 +40,7 @@ class SubgradientDescent:
 
 
 def run(data=None):
-    """Fit the 2D SVM and return its report, samples, and recorded trajectories."""
+    """Return the SVM report, samples, and training history."""
     if data is not None:
         samples = np.loadtxt(data, delimiter=",")
         if samples.ndim != 2 or samples.shape[1] != 3:
@@ -67,7 +67,7 @@ def run(data=None):
 
 
 def plot(experiment):
-    """Return error, margin, and sample plots without rerunning the solver."""
+    """Plot classification errors, margins, and sample residuals."""
     import matplotlib.pyplot as plt
 
     X, y, result = experiment["X"], experiment["y"], experiment["result"]

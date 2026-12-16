@@ -1,4 +1,4 @@
-"""Full Newton with explicit numerical failure reporting."""
+"""Newton's method with full steps."""
 from dataclasses import dataclass
 import numpy as np
 from .validation import configuration, initial_point, Run, norm, NonFiniteError, finite_array
@@ -13,11 +13,7 @@ class Newton:
     average: bool = False
 
     def minimize(self, fun, grad, x0, *, hess):
-        """Solve H_t p_t = -grad_t and set x_next = x_t + p_t.
-
-        Evaluate both H_t = ∇²f(x_t) and grad_t = ∇f(x_t) at the current point.
-        A singular Hessian stops the run. The objective may increase.
-        """
+        """Take full Newton steps from x0, stopping if the Hessian is singular."""
         configuration(self)
         x0 = initial_point(x0)
         if x0.ndim != 1:

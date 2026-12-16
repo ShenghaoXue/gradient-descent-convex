@@ -1,4 +1,4 @@
-"""Check optimizer updates against analytically computed iterates."""
+"""Check optimizer updates against worked examples."""
 import unittest
 
 import numpy as np

@@ -1,4 +1,4 @@
-"""Euclidean gradient descent with optional line search."""
+"""Gradient descent with optional line search."""
 from dataclasses import dataclass, field
 from .validation import configuration, initial_point, Run, norm, NonFiniteError, select_step
 from .line_search import LineSearchError
@@ -16,7 +16,7 @@ class GradientDescent:
     average: bool = False
 
     def minimize(self, fun, grad, x0):
-        """Use x_next = x_t - mu_t * grad_t."""
+        """Minimize fun from x0 using gradient descent."""
         configuration(self)
         run = Run(self, fun, grad, initial_point(x0))
         try:

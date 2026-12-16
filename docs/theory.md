@@ -180,6 +180,8 @@ first trial satisfying
 f(x+\mu p)\le f(x)+\gamma\mu\nabla f(x)^\top p.
 ```
 
+With the default `gamma=0.5`, the objective must decrease by at least half
+the amount predicted by the linear approximation at $`x`$.
 If the test fails, set $`\mu\leftarrow\beta\mu`$ with $`0\lt\beta\lt1`$
 and try the same direction again. For GD, $`p=-\nabla f(x)`$, so the
 right-hand side is $`f(x)-\gamma\mu\|\nabla f(x)\|^2`$.
@@ -329,7 +331,9 @@ The following sets can be nonconvex. A closest point need not be unique.
 - For $`L_{r,n,m}=\{X\in\mathbb R^{n\times m}:\mathop{\mathrm{rank}}(X)\le r\}`$
   write $`X=U\Sigma V^\top`$. Keep the $`r`$ largest singular values to form
   $`\widehat\Sigma`$. Then $`U\widehat\Sigma V^\top`$ minimizes Frobenius
-  distance, with squared error $`\sum_{i\gt r}\sigma_i(X)^2`$.
+  distance, with squared error $`\sum_{i\gt r}\sigma_i(X)^2`$. If a positive
+  singular value ties across the cutoff, several projections are possible.
+  The result depends on the basis returned by NumPy's SVD.
 
 Pass `convex=False` for these experiments. A small selected projection
 residual produces `stationary`, which indicates an approximate fixed point.

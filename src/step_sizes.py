@@ -1,12 +1,11 @@
-"""Fixed step size for a prescribed number of updates."""
+"""Fixed step sizes."""
 import numpy as np
 
 
 def fixed_step(R, L, T):
-    """Return mu = R/(L sqrt(T)) for convex L-Lipschitz functions.
+    """Return a constant step size for T updates.
 
-    R bounds ||x^(0) - x*|| and L bounds (sub)gradient norms. The guarantee
-    concerns the average of the T pre-update iterates or their best.
+    R bounds the initial distance to a minimizer and L bounds subgradient norms.
     """
     if not np.isfinite(R) or R <= 0 or not np.isfinite(L) or L <= 0:
         raise ValueError("R and L must be positive and finite")

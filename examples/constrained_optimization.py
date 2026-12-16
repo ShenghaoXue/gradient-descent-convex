@@ -1,4 +1,4 @@
-"""Convex box/ball/halfspace and explicitly nonconvex sphere/sparse/rank PGD."""
+"""Run projected gradient descent with six different constraints."""
 import argparse
 import json
 from pathlib import Path
@@ -10,7 +10,7 @@ from gradient_descent_convex import (
 
 
 def run():
-    """Compute constrained examples and return reports and solver results."""
+    """Return a report and solver results for each constraint."""
     box = Quadratic([[2., -1.], [-1., 2.]], [4., 4.], constant=8.)
     mu = .001
     result = ProjectedGradientDescent(step_size=mu, max_iter=175, tol=1e-12, store_iterates=True).minimize(
@@ -47,7 +47,7 @@ def run():
 
 
 def plot(experiment):
-    """Return the box-constrained objective history figure."""
+    """Plot the objective history for the box constraint."""
     import matplotlib.pyplot as plt
 
     result = experiment["runs"]["Convex box"]

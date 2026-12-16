@@ -1,17 +1,11 @@
-"""Small, explicit result objects; histories contain scalar diagnostics only."""
+"""Solver results and iteration history."""
 from dataclasses import dataclass, field
 import numpy as np
 
 
 @dataclass(frozen=True)
 class IterationRecord:
-    """State at x^(t), where iteration counts accepted updates.
-
-    step_size records the step that reached this point (zero for t = 0).
-    It is mu for gradient methods, 1 for full Newton and alpha for CG.
-    residual_norm is ||Ax^(t) - b|| in CG. projected_grad_norm is the
-    norm of the projected-gradient mapping at x^(t).
-    """
+    """Diagnostics at a recorded point, including the step that reached it."""
 
     iteration: int
     value: float
