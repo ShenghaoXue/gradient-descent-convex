@@ -1,22 +1,12 @@
+"""Euclidean gradient descent with optional line search."""
 from dataclasses import dataclass, field
-from ._run import minimize
+from .validation import configuration, initial_point, Run, norm, NonFiniteError, select_step
+from .line_search import LineSearchError
 
-def gradient_step(run, x, grad):
-    alpha = run.step()
-    return x - alpha * grad, alpha
 
 @dataclass
-class FixedStepOptions:
-    step_size: object = 0.01
-    max_iter: int = 1000
-    tol: float = 1e-6
-    store_iterates: bool = False
-    record_every: int = 1
-    average: bool = False
-
-@dataclass
-class LineSearchOptions:
-    step_size: object = 0.01
+class GradientDescent:
+    step_size: object = .01
     max_iter: int = 1000
     tol: float = 1e-6
     line_search: object = None
@@ -25,6 +15,23 @@ class LineSearchOptions:
     record_every: int = 1
     average: bool = False
 
-class GradientDescent(LineSearchOptions):
     def minimize(self, fun, grad, x0):
-        return minimize(self, fun, grad, x0, gradient_step)
+        configuration(self)
+        run = Run(self, fun, grad, initial_point(x0))
+        try:
+            run.initialize()
+            run.record()
+            while norm(run.g) > self.tol and run.nit < self.max_iter:
+                p = -run.g
+                alpha = select_step(self, run, run.x, p, run.g, run.value)
+                x = run.x + alpha*p
+                value, g = run.f(x), run.gradient(x)
+                run.accept(x, value, g, alpha)
+                run.record()
+            if norm(run.g) <= self.tol:
+                return run.finish('converged', 'Gradient norm reached tolerance.')
+            return run.finish('max_iter', 'Maximum update budget reached.')
+        except LineSearchError as exc:
+            return run.finish('line_search_failed', str(exc))
+        except (NonFiniteError, OverflowError) as exc:
+            return run.finish('nonfinite', str(exc))

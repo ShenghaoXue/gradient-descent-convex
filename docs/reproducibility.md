@@ -12,7 +12,6 @@ In an activated virtual environment, run `python -m pip install -e '.[notebooks]
 | Python >=3.10 | Interpreter and standard-library data loading |
 | NumPy >=1.24 | Numerical algorithms, arrays, and CSV input |
 | Matplotlib >=3.7 | Notebook and example figures |
-| matplotlib-inline >=0.1.6 | Inline PNG display for standalone figures |
 | IPython >=8.0; ipykernel >=6.0 | Notebook display and Python kernel |
 | notebook >=7.0 | Interactive notebook interface |
 | nbconvert >=7.0; nbclient >=0.8; nbformat >=5.9 | Notebook execution and format support |
@@ -104,12 +103,6 @@ records without changing updates. `store_iterates=True` retains aligned iterates
 pre-update points through update `nit - 1` (or returns the initial point if no
 update occurs), independently of history sampling. Evaluation counters include
 rejected line-search trials and stopping diagnostics; CG counts matrix products.
-The built-in Armijo search reuses the objective at the accepted trial. For
-example, a 10,000-step run with no rejected trials makes 10,001 objective
-calls, including the initial point. Custom searches may return any valid step,
-so the solver evaluates the accepted point separately. Linear CG `v0` already
-computes the true residual at every step. The recursive `v1` recomputes it
-before declaring convergence or reporting an exhausted budget.
 Solver timing includes diagnostics, excluding data loading and final reporting.
 
 ## Recorded validation
@@ -146,6 +139,5 @@ Available reference metrics matched displayed precision (loss tolerance `5e-6`,
 error tolerance `1e-12`). [benchmark_results.json](benchmark_results.json) retains
 exact parameters, gradient norms, evaluation counts, timings, and sampled histories.
 The notebook displays fresh results; it **does not regenerate this historical JSON**
-or run its original reference assertions. The archived evaluation counts predate
-reuse of accepted Armijo objective values. [Archived export tools](https://github.com/ShenghaoXue/gradient-descent-convex/tree/ffdf5af7263916375093853c902a1fa26f5e00c9/scripts)
+or run its original reference assertions. [Archived export tools](https://github.com/ShenghaoXue/gradient-descent-convex/tree/ffdf5af7263916375093853c902a1fa26f5e00c9/scripts)
 remain available. Timings depend on hardware, numerical libraries, and diagnostics.

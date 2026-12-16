@@ -1,23 +1,155 @@
+"""Shared validation and bookkeeping, without a solver inheritance hierarchy."""
+from time import perf_counter
+import numbers
 import numpy as np
+from .results import IterationRecord, OptimizeResult
 
-def require(condition, message, error=ValueError):
-    if not condition:
-        raise error(message)
 
-def integer(n):
-    return isinstance(n, (int, np.integer)) and not isinstance(n, bool)
+class NonFiniteError(FloatingPointError):
+    """An objective, derivative, or accepted iterate is not finite."""
 
-def positive(value, name, *, allow_zero=False):
-    require(np.isscalar(value) and (0 <= value < np.inf if allow_zero else 0 < value < np.inf), f"Invalid {name}")
-    return float(value)
 
-def array(x, name="x0"):
-    x = np.asarray_chkfinite(x, dtype=float)
-    require(x.size, f"{name} must be nonempty")
+def initial_point(x0):
+    x = np.array(x0, dtype=float, copy=True)
+    if x.ndim == 0 or x.size == 0 or not np.all(np.isfinite(x)):
+        raise ValueError("x0 must be a nonempty finite array")
     return x
 
-def checked(value, shape, name):
-    x = np.asarray(value, dtype=float)
-    require(x.shape == shape, f"{name} returned shape {x.shape}, expected {shape}")
-    require(np.isfinite(x).all(), f"{name} returned nonfinite values", FloatingPointError)
-    return x
+
+def positive_scalar(value, name, *, allow_zero=False):
+    if not np.isscalar(value) or not np.isfinite(value) or value < 0 or (value == 0 and not allow_zero):
+        raise ValueError(f"{name} must be finite and {'nonnegative' if allow_zero else 'positive'}")
+
+
+def configuration(solver):
+    for name in ('max_iter', 'record_every'):
+        value = getattr(solver, name)
+        if isinstance(value, bool) or not isinstance(value, numbers.Integral) or value < (0 if name == 'max_iter' else 1):
+            raise ValueError(f"{name} must be an integer >= {0 if name == 'max_iter' else 1}")
+    positive_scalar(solver.tol, 'tol', allow_zero=True)
+    if hasattr(solver, 'step_size') and not callable(solver.step_size):
+        positive_scalar(solver.step_size, 'step_size')
+    if hasattr(solver, 'momentum'):
+        if not np.isfinite(solver.momentum) or not 0 <= solver.momentum < 1:
+            raise ValueError('momentum must be in [0, 1)')
+
+
+def step_value(rule, iteration, x, value, g):
+    step = rule(iteration, x, value, g) if callable(rule) else rule
+    positive_scalar(step, 'step_size')
+    return float(step)
+
+
+def norm(x):
+    return float(np.linalg.norm(np.ravel(x)))
+
+
+def inner(x, y):
+    return float(np.vdot(x, y).real)
+
+
+def finite_array(value, shape, name):
+    result = np.asarray(value, dtype=float)
+    if result.shape != shape:
+        raise ValueError(f'{name} returned shape {result.shape}, expected {shape}')
+    if not np.all(np.isfinite(result)):
+        raise NonFiniteError(f'{name} returned nonfinite values')
+    return result
+
+
+class Run:
+    """Record accepted updates; optional averages use x0 through x_(nit-1).
+
+    ``iterates`` stores only the points recorded in ``history``. Evaluation
+    counters include rejected line-search trials and stopping diagnostics.
+    """
+    def __init__(self, solver, fun, grad, x):
+        self.solver, self.fun, self.grad = solver, fun, grad
+        self.start = perf_counter()
+        self.nfev = self.njev = self.nhev = self.nmatvec = 0
+        self.x = x.copy()
+        self.value = float('nan')
+        self.g = np.full_like(x, np.nan)
+        self.nit = 0
+        self.step = 0.
+        self.residual = self.projected = None
+        self.history = []
+        self.iterates = [] if solver.store_iterates else None
+        self.best_x = x.copy()
+        self.best_fun = float('inf')
+        self.total = np.zeros_like(x) if solver.average else None
+
+    def f(self, x):
+        self.nfev += 1
+        value = float(self.fun(x))
+        if not np.isfinite(value):
+            raise NonFiniteError('objective returned a nonfinite value')
+        return value
+
+    def trial_f(self, x):
+        """Count a trial but let a line search reject nonfinite domain values."""
+        self.nfev += 1
+        try:
+            return float(self.fun(x))
+        except (OverflowError, NonFiniteError):
+            return float("inf")
+
+    def gradient(self, x):
+        self.njev += 1
+        return finite_array(self.grad(x), x.shape, 'gradient')
+
+    def initialize(self):
+        self.value = self.f(self.x)
+        self.g = self.gradient(self.x)
+        self.best_fun = self.value
+
+    def accept(self, x, value, g, step):
+        checked = finite_array(x, self.x.shape, 'iterate').copy()
+        g = finite_array(g, self.x.shape, 'gradient')
+        if not np.isfinite(value):
+            raise NonFiniteError('objective became nonfinite')
+        if self.total is not None:
+            self.total += self.x
+        self.x = checked
+        self.value, self.g, self.step = float(value), g.copy(), float(step)
+        self.nit += 1
+        if value < self.best_fun:
+            self.best_fun, self.best_x = value, x.copy()
+
+    def record(self, force=False):
+        if not force and self.nit % self.solver.record_every:
+            return
+        entry = IterationRecord(self.nit, self.value, norm(self.g), self.step,
+                                perf_counter()-self.start, self.residual, self.projected)
+        if self.history and self.history[-1].iteration == self.nit:
+            self.history[-1] = entry
+            if self.iterates is not None:
+                self.iterates[-1] = self.x.copy()
+        else:
+            self.history.append(entry)
+            if self.iterates is not None:
+                self.iterates.append(self.x.copy())
+
+    def finish(self, status, message):
+        self.record(force=True)
+        return OptimizeResult(
+            x=self.x.copy(), fun=self.value, nit=self.nit,
+            success=status in ('converged', 'stationary'), status=status,
+            message=message, elapsed_time=perf_counter()-self.start,
+            nfev=self.nfev, njev=self.njev, nhev=self.nhev, nmatvec=self.nmatvec,
+            history=self.history, iterates=self.iterates,
+            best_x=self.best_x.copy(), best_fun=self.best_fun,
+            average_x=None if self.total is None else (self.total/self.nit if self.nit else self.x.copy()))
+
+
+def select_step(solver, run, x, p, g, value):
+    from .line_search import armijo_backtracking
+    if solver.line_search is None:
+        return step_value(solver.step_size, run.nit, x, value, g)
+    if solver.line_search == 'armijo':
+        return armijo_backtracking(run.trial_f, x, p, g, f0=value, **solver.line_search_options)
+    if callable(solver.line_search):
+        alpha = solver.line_search(run.trial_f, x, p, g, value)
+        positive_scalar(alpha, 'line-search step')
+        return float(alpha)
+    raise ValueError("line_search must be None, 'armijo', or callable")

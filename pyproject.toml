@@ -13,7 +13,6 @@ dependencies = ["numpy>=1.24"]
 [project.optional-dependencies]
 notebooks = [
     "matplotlib>=3.7",
-    "matplotlib-inline>=0.1.6",
     "ipython>=8.0",
     "ipykernel>=6.0",
     "notebook>=7.0",

@@ -15,10 +15,7 @@ explicit limits for nonconvex problems.
   demonstrations followed by classification and least-squares experiments.
 
 Python modules live directly in [`src/`](src/). Installation maps this folder to
-the `gradient_descent_convex` package. Start with the update in
-[`gradient_descent.py`](src/gradient_descent.py). The solvers share
-[iteration and history handling](src/_run.py), while
-[linear CG](src/conjugate_gradient.py) uses its own residual recurrence.
+the `gradient_descent_convex` package.
 
 ## Install and run
 
