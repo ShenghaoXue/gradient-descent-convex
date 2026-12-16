@@ -25,12 +25,18 @@ Python, dependency versions, platform, and BLAS affect numerical results and tim
 
 ## Data
 
+MNIST support now lives in `examples/`. The package no longer exports the
+MNIST helpers or provides `gradient_descent_convex.datasets`. After the
+[notebook](../examples/mnist_optimization.ipynb) setup cell adds `examples/`
+to the import path, section B0 imports `load_mnist` from `mnist_data` and
+defines the binary tasks, pixel transformations, and display sampling.
+
 The notebook defaults to `data/mnist` and downloads missing files from the
 [MNIST mirror](https://ossci-datasets.s3.amazonaws.com/mnist/) over HTTPS.
 Set `MNIST_DATA_DIR` to use another directory. For an offline run, supply all four
 archives: `train-images-idx3-ubyte.gz`, `train-labels-idx1-ubyte.gz`,
 `t10k-images-idx3-ubyte.gz`, and `t10k-labels-idx1-ubyte.gz`.
-Their published MD5 checksums are recorded in [`src/datasets.py`](../src/datasets.py).
+Their published MD5 checksums are recorded in [`examples/mnist_data.py`](../examples/mnist_data.py).
 Downloads are staged and verified before use; cached gzip files are rechecked,
 and a corrupted cache raises an error. Uncompressed IDX files alone do not
 prevent downloads with the notebook's `download=True` setting.
@@ -114,9 +120,11 @@ projections, failure statuses, and MNIST fixtures. Tests were later removed;
 the [archived suite](https://github.com/ShenghaoXue/gradient-descent-convex/tree/29e561f7fbb377d083df6ca4a99f87c4fd09353f/tests)
 and [previous Python 3.10/3.13 workflow](https://github.com/ShenghaoXue/gradient-descent-convex/blob/29e561f7fbb377d083df6ca4a99f87c4fd09353f/.github/workflows/tests.yml) remain in Git history.
 
-Both profiles completed **15 code cells** and produced **12 figures** with
-Python 3.13.1, NumPy 2.4.1, and Matplotlib 3.10.8. The saved notebook shows the
-quick profile. The 2D and MNIST SVM runs reproduced the same weights at every
+Both profiles completed **18 code cells** and produced **12 figures** with
+Python 3.13.1, NumPy 2.4.1, and Matplotlib 3.10.8. The saved quick run used
+cached IDX archives. The full run used paired CSVs. Both formats produced
+identical feature matrices, labels, and row indices for each task and split.
+The 2D and MNIST SVM runs reproduced the same weights at every
 recorded update after the solver moved into the example.
 
 Earlier checks covered optional CSVs, figure export, and setup from both

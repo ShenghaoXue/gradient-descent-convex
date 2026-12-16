@@ -1,4 +1,4 @@
-"""MNIST CSV/IDX loading with explicit split and column-major feature order."""
+"""Load and verify MNIST CSV or IDX files, preserving the train and test splits."""
 from dataclasses import dataclass
 from pathlib import Path
 import gzip
@@ -25,15 +25,6 @@ class MNISTSplit:
     labels: np.ndarray
     split: str
     source: str
-
-
-@dataclass(frozen=True)
-class BinaryDigits:
-    X: np.ndarray
-    y: np.ndarray
-    indices: np.ndarray
-    digits: tuple[int, int]
-    split: str
 
 
 def _validate_images_labels(images, labels):
@@ -145,51 +136,3 @@ def load_mnist(directory="data/mnist", *, download=False):
         images, labels = _validate_images_labels(read_idx(paths[0]), read_idx(paths[1]))
         splits.append(MNISTSplit(images, labels, split, str(paths[0])))
     return tuple(splits)
-
-
-def vectorize_images(images):
-    """Normalize raw [0,255] images and concatenate each image's columns."""
-    images = np.asarray(images)
-    if images.ndim != 3 or images.shape[1:] != (28, 28):
-        raise ValueError("images must have shape (N, 28, 28)")
-    if not np.all(np.isfinite(images)) or np.any((images < 0) | (images > 255)):
-        raise ValueError("Pixel intensities must lie in [0, 255]")
-    return np.ascontiguousarray(images.transpose(0, 2, 1).reshape(-1, 784), dtype=float) / 255.0
-
-
-def feature_image(vector):
-    """Restore a vector of pixel weights to its original image layout."""
-    vector = np.asarray(vector)
-    if vector.shape != (784,):
-        raise ValueError("Expected one 784-element feature vector")
-    return vector.reshape(28, 28, order="F")
-
-
-def select_binary_digits(data, digits=(0, 1), *, per_class=500):
-    """First per_class rows of each digit, negative digit then positive digit.
-
-    Original zero-based indices refer to this split's file, not a merged dataset.
-    """
-    if len(digits) != 2 or digits[0] == digits[1] or any(not isinstance(d, (int, np.integer)) or isinstance(d, bool) or d not in range(10) for d in digits):
-        raise ValueError("digits must be two distinct integers in [0,9]")
-    if not isinstance(per_class, (int, np.integer)) or isinstance(per_class, bool) or per_class <= 0:
-        raise ValueError("per_class must be a positive integer")
-    groups = [np.flatnonzero(data.labels == digit)[:per_class] for digit in digits]
-    if any(len(group) < per_class for group in groups):
-        raise ValueError(f"Insufficient examples for digits {digits}: need {per_class} each in {data.split}")
-    indices = np.concatenate(groups)
-    X = vectorize_images(data.images[indices])
-    y = np.concatenate((-np.ones(len(groups[0])), np.ones(len(groups[1]))))
-    return BinaryDigits(X, y, indices, tuple(digits), data.split)
-
-
-def sample_digit_indices(data, *, seed=123):
-    """Choose one training-file index per digit using a local seeded generator."""
-    rng = np.random.default_rng(seed)
-    indices = []
-    for digit in range(10):
-        choices = np.flatnonzero(data.labels == digit)
-        if not len(choices):
-            raise ValueError(f"No examples of digit {digit}")
-        indices.append(int(rng.choice(choices)))
-    return np.asarray(indices)

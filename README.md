@@ -64,9 +64,13 @@ To execute all cells and save fresh outputs:
 python -m nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=1800 examples/mnist_optimization.ipynb
 ```
 
-MNIST downloads automatically on the first run. Set `MNIST_DATA_DIR` for cached
-IDX gzip files or paired CSV files. The default `quick` profile uses short MNIST
-update budgets; prefix either command with `MNIST_PROFILE=full` for full budgets.
+[`examples/mnist_data.py`](examples/mnist_data.py) loads MNIST and downloads
+missing files on the first run. Set `MNIST_DATA_DIR` for cached IDX gzip files
+or paired CSV files. Section B0 of the notebook shows how to select digit pairs,
+scale the pixels, and build the feature matrices and binary labels.
+
+The default `quick` profile uses short MNIST update budgets. Prefix either
+command with `MNIST_PROFILE=full` for full budgets.
 The five small examples retain their own fixed settings.
 
 The setup cell accepts `ELLIPSE_DATA` and `SVM_DATA` CSV paths; `None` uses seeded
