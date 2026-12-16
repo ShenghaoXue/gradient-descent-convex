@@ -66,8 +66,12 @@ class ConjugateGradient:
                 curvature = inner(p, Ap)
                 if not np.isfinite(curvature) or curvature <= 0:
                     return run.finish('invalid_curvature', 'Nonpositive search curvature; CG requires an SPD operator.')
-                gg = inner(g, g)
-                alpha = -inner(g, p)/curvature if self.variant == 'v0' else gg/curvature
+                # Exact line search. CG orthogonality gives -g.T @ p = g.T @ g in v1.
+                if self.variant == 'v0':
+                    alpha = -inner(g, p) / curvature
+                else:
+                    gg = inner(g, g)
+                    alpha = gg / curvature
                 new_x = run.x+alpha*p
                 if self.variant == 'v0':
                     # Version 0 recomputes g and uses A-conjugacy beta.
@@ -153,7 +157,7 @@ def conjugate_directions(A, b, directions, x0=None, *, tol=1e-8,
         for p, Ap in zip(D[:solver.max_iter], AD[:solver.max_iter]):
             if run.residual <= tol:
                 return run.finish('converged', 'Gradient norm reached tolerance.')
-            alpha = -inner(run.g,p)/inner(p,Ap)
+            alpha = -inner(run.g, p) / inner(p, Ap)
             new_x = run.x+alpha*p
             Ax = matvec(new_x)
             value, g = .5*inner(new_x,Ax)-inner(b,new_x), Ax-b

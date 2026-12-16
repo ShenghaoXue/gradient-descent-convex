@@ -11,7 +11,7 @@ constraints are identified explicitly.
 
 | Theory | Implementation | Demonstration |
 | --- | --- | --- |
-| Gradient descent and step selection | [GD](../src/gradient_descent.py), [line search](../src/line_search.py), [step sizes](../src/step_sizes.py) | [Quadratics](../examples/quadratics.py), MNIST logistic regression |
+| Gradient descent and step selection | [GD](../src/gradient_descent.py), [Armijo backtracking](../src/line_search.py), [step sizes](../src/step_sizes.py) | [Quadratics](../examples/quadratics.py), MNIST logistic regression |
 | Subgradients and averaging | [Hinge-loss SVM example](../examples/svm.py) | 2D and MNIST classification |
 | Convex and nonconvex constraints | [Projected GD](../src/projected_gradient.py), [projections](../src/projections.py) | [Constraints](../examples/constrained_optimization.py), MNIST ball constraint |
 | Newton and momentum | [Newton](../src/newton.py), [momentum](../src/momentum.py) | [Rosenbrock](../examples/rosenbrock.py), quadratics, MNIST |
@@ -179,18 +179,6 @@ f(x_k)-f^\star\le\frac{R^2}{2\underline\alpha k},
 ```
 
 `armijo_backtracking` defaults to `c=1e-4`, so this particular convex constant is not its default guarantee. It rejects nonfinite trial objectives and has finite `max_backtracks` and `min_step` limits; reaching those limits raises `LineSearchError`. A zero or non-descent direction is rejected before searching.
-
-### Exact search for a quadratic
-
-For $`q(x)=\tfrac12x^\top Ax-b^\top x+d`$ with symmetric $`A`$, expanding along $`p`$ gives
-
-```math
-q(x+\alpha p)=q(x)+\alpha g^\top p+\frac{\alpha^2}{2}p^\top Ap,
-\qquad
-\alpha^\star=-\frac{g^\top p}{p^\top Ap}.
-```
-
-Positive directional curvature $`p^\top Ap\gt 0`$ is required for a unique line minimizer. `exact_quadratic_step` accepts a dense Hessian or a Hessian-vector callable and may return a negative scalar if the supplied direction is not descending. Exact line search reaches the same point after positive rescaling of $`p`$; a fixed numerical step does not have that invariance.
 
 ## Subgradient methods, averaging, and Polyak steps
 
@@ -443,7 +431,17 @@ f(x)=\frac12x^\top Ax-b^\top x,
 \qquad g_k=\nabla f(x_k)=Ax_k-b,
 ```
 
-the unique minimizer solves $`Ax^\star=b`$. Nonzero directions are **$`A`$-conjugate** when $`p_i^\top Ap_j=0`$ for $`i\ne j`$. Minimizing exactly along a direction gives
+the unique minimizer solves $`Ax^\star=b`$. Nonzero directions are **$`A`$-conjugate** when $`p_i^\top Ap_j=0`$ for $`i\ne j`$.
+
+### Exact line search along a conjugate direction
+
+Expanding the quadratic along $`p_k`$ gives
+
+```math
+f(x_k+\alpha p_k)=f(x_k)+\alpha g_k^\top p_k+\frac{\alpha^2}{2}p_k^\top Ap_k.
+```
+
+Since $`p_k^\top Ap_k\gt 0`$, setting the derivative with respect to $`\alpha`$ to zero gives the unique minimizing step
 
 ```math
 \alpha_k=-\frac{g_k^\top p_k}{p_k^\top Ap_k},
@@ -454,7 +452,7 @@ The step may be negative when a supplied direction points uphill. After exact se
 
 ### Linear CG recurrences and convergence
 
-CG constructs the directions without storing a full conjugate basis. With $`p_0=-g_0`$, its usual recurrence is
+CG constructs the directions without storing a full conjugate basis. Each exact line search gives $`g_k^\top p_{k-1}=0`$ for $`k\ge 1`$. With $`p_0=-g_0`$ and $`p_k=-g_k+\beta_k p_{k-1}`$, this simplifies the numerator to $`-g_k^\top p_k=g_k^\top g_k`$. The resulting recurrence is
 
 ```math
 \begin{aligned}

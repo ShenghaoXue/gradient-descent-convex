@@ -1,4 +1,4 @@
-"""SPD quadratics with exact, Polyak, conjugate-direction, and averaging rules."""
+"""SPD quadratics with conjugate gradients, supplied directions, and Polyak steps."""
 import argparse
 import json
 from pathlib import Path
@@ -6,7 +6,7 @@ import numpy as np
 from gradient_descent_convex import (
     Quadratic, GradientDescent, HeavyBall, Nesterov, Newton,
     ConjugateGradient, conjugate_directions,
-    exact_quadratic_step, polyak_step, fixed_horizon_step,
+    polyak_step, fixed_horizon_step,
 )
 
 
@@ -42,10 +42,8 @@ def run():
     A = np.array([[4., 1.], [1., 3.]])
     objective = Quadratic(A, [1., 2.])
     optimum = np.linalg.solve(A, objective.b)
-    search = lambda fun, x, p, g, value: exact_quadratic_step(g, p, A)
     small = {
-        "Exact l2": GradientDescent(line_search=search, max_iter=1000, tol=1e-8).minimize(
-            objective.fun, objective.grad, np.zeros(2))
+        "CG v0": ConjugateGradient(variant="v0", max_iter=2).solve(A, objective.b)
     }
     small["Polyak"] = GradientDescent(step_size=lambda t, x, value, g: polyak_step(value, g, objective.fun(optimum)),
                                       max_iter=2000, tol=1e-7).minimize(objective.fun, objective.grad, np.zeros(2))

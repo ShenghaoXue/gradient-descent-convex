@@ -1,4 +1,4 @@
-"""Step searches used by the handwritten optimizers."""
+"""Armijo backtracking for gradient descent and damped Newton."""
 import numpy as np
 
 
@@ -40,21 +40,3 @@ def armijo_backtracking(fun, x, p, g, *, f0=None, initial_step=1.0,
             return step
         step *= shrink
     raise LineSearchError("Armijo search exhausted its reductions or minimum step")
-
-
-def exact_quadratic_step(g, p, A):
-    """Minimize a quadratic along p; the returned scalar may be negative.
-
-    A is a dense Hessian or a matrix-vector callable. Positive directional
-    curvature is required, including for supplied conjugate directions.
-    """
-    g, p = np.asarray(g, dtype=float), np.asarray(p, dtype=float)
-    if g.shape != p.shape or not np.all(np.isfinite(g)) or not np.all(np.isfinite(p)):
-        raise ValueError("g and p must be finite and have the same shape")
-    Ap = np.asarray(A(p) if callable(A) else np.asarray(A) @ p, dtype=float)
-    if Ap.shape != p.shape:
-        raise ValueError("A must preserve the shape of p")
-    denominator = float(np.vdot(p, Ap))
-    if not np.isfinite(denominator) or denominator <= 0:
-        raise ValueError("exact search requires positive finite curvature")
-    return -float(np.vdot(g, p)) / denominator
