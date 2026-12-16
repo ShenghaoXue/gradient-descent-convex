@@ -32,4 +32,3 @@ class OptimizeResult:
     best_x: np.ndarray | None = None
     best_fun: float | None = None
     average_x: np.ndarray | None = None
-    coordinate_counts: np.ndarray | None = None

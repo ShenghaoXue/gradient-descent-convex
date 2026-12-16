@@ -81,9 +81,13 @@ regression on separable data may lack a finite minimizer.
 
 ## Solver results
 
-Smooth methods use `minimize(fun, grad, x0)`, with `hess=` for Newton and `project=` for projected GD. Subgradient descent takes the supplied subgradient.
-Linear CG uses `solve(A, b, x0=None)`; callable matrix products also require
-`dimension=`. Reusing a solver starts a fresh run.
+Smooth methods use `minimize(fun, grad, x0)`, with `hess=` for Newton and
+`project=` for projected GD. Linear CG uses `solve(A, b, x0=None)`. Callable
+matrix products also require `dimension=`. Reusing a solver starts a fresh run.
+
+The 2D and MNIST hinge-loss experiments share the subgradient solver in
+[`examples/svm.py`](../examples/svm.py). Its `minimize(objective, x0)` method
+takes a `HingeSVM` objective and uses its `subgrad` method for each update.
 
 `OptimizeResult.x` is the last accepted point, `fun` its objective, and `nit` the
 accepted update count. Read `status` and `message` with `success`: `max_iter`
@@ -103,23 +107,24 @@ Solver timing includes diagnostics, excluding data loading and final reporting.
 
 ## Recorded validation
 
-These are retained observations, not newly repeated measurements. The original
-December 12, 2026 release passed **78 numerical tests** in an isolated Python
+The original December 12, 2026 release passed **78 numerical tests** in an isolated Python
 3.13.1 environment with NumPy 2.5.5 and pytest 9.2.0 (also checked with NumPy 2.4.1).
 Checks covered derivatives, extreme logistic margins, all solver families,
 projections, failure statuses, and MNIST fixtures. Tests were later removed;
 the [archived suite](https://github.com/ShenghaoXue/gradient-descent-convex/tree/29e561f7fbb377d083df6ca4a99f87c4fd09353f/tests)
 and [previous Python 3.10/3.13 workflow](https://github.com/ShenghaoXue/gradient-descent-convex/blob/29e561f7fbb377d083df6ca4a99f87c4fd09353f/.github/workflows/tests.yml) remain in Git history.
 
-The current combined notebook subsequently completed **15 code cells** with
-**13 embedded figures** in the quick profile. Reusable example functions and
-standalone commands matched earlier reports apart from timing; optional CSVs,
-figure export, and setup from both supported directories were checked. The original
-9-cell/8-figure notebook used Python 3.13.1, NumPy 2.5.5, and Matplotlib 3.11.2.
-All four IDX checksums passed, and all 70,000 image/label pairs matched reference CSVs.
+Both profiles completed **15 code cells** and produced **12 figures** with
+Python 3.13.1, NumPy 2.4.1, and Matplotlib 3.10.8. The saved notebook shows the
+quick profile. The 2D and MNIST SVM runs reproduced the same weights at every
+recorded update after the solver moved into the example.
 
-Historical full-budget logistic runs used Python 3.13.1, NumPy 2.4.1, package
-0.1.0, and one BLAS thread. All eight exhausted their budget (`max_iter`):
+Earlier checks covered optional CSVs, figure export, and setup from both
+supported directories. All four IDX checksums passed, and all 70,000
+image/label pairs matched reference CSVs.
+
+The six retained full-budget logistic runs used Python 3.13.1, NumPy 2.4.1,
+package 0.1.0, and one BLAS thread. Each reached its update budget (`max_iter`).
 
 | Digits | Method | Updates | Loss | Train error | Test error | Seconds |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -127,8 +132,6 @@ Historical full-budget logistic runs used Python 3.13.1, NumPy 2.4.1, package
 | 4/9 | Fixed GD baseline | 100,000 | 0.170152602 | 0.035 | 0.065 | 11.142 |
 | 4/9 | Fixed GD comparison | 10,000 | 0.446269001 | 0.081 | 0.126 | 1.108 |
 | 4/9 | Armijo GD | 10,000 | 0.018918837 | 0.002 | 0.064 | 1.571 |
-| 4/9 | l1 GD | 10,000 | 0.665960190 | 0.525 | 0.536 | 1.110 |
-| 4/9 | linf GD | 10,000 | 0.685492538 | 0.210 | 0.283 | 1.141 |
 | 4/9 | Heavy ball | 10,000 | 0.004715455 | 0.000 | 0.066 | 1.127 |
 | 4/9 | Nesterov | 10,000 | 0.004716443 | 0.000 | 0.066 | 1.803 |
 

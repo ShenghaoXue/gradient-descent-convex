@@ -78,7 +78,6 @@ class Run:
         self.best_x = x.copy()
         self.best_fun = float('inf')
         self.total = np.zeros_like(x) if solver.average else None
-        self.coordinate_counts = None
 
     def f(self, x):
         self.nfev += 1
@@ -140,8 +139,7 @@ class Run:
             nfev=self.nfev, njev=self.njev, nhev=self.nhev, nmatvec=self.nmatvec,
             history=self.history, iterates=self.iterates,
             best_x=self.best_x.copy(), best_fun=self.best_fun,
-            average_x=None if self.total is None else (self.total/self.nit if self.nit else self.x.copy()),
-            coordinate_counts=self.coordinate_counts)
+            average_x=None if self.total is None else (self.total/self.nit if self.nit else self.x.copy()))
 
 
 def select_step(solver, run, x, p, g, value):

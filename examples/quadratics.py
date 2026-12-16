@@ -44,8 +44,8 @@ def run():
     optimum = np.linalg.solve(A, objective.b)
     search = lambda fun, x, p, g, value: exact_quadratic_step(g, p, A)
     small = {
-        "Exact "+geometry: GradientDescent(geometry=geometry, line_search=search, max_iter=1000, tol=1e-8).minimize(
-            objective.fun, objective.grad, np.zeros(2)) for geometry in ("l2", "l1", "linf")
+        "Exact l2": GradientDescent(line_search=search, max_iter=1000, tol=1e-8).minimize(
+            objective.fun, objective.grad, np.zeros(2))
     }
     small["Polyak"] = GradientDescent(step_size=lambda t, x, value, g: polyak_step(value, g, objective.fun(optimum)),
                                       max_iter=2000, tol=1e-7).minimize(objective.fun, objective.grad, np.zeros(2))

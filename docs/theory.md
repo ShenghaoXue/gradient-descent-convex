@@ -11,8 +11,8 @@ constraints are identified explicitly.
 
 | Theory | Implementation | Demonstration |
 | --- | --- | --- |
-| Gradient descent, norm geometry, step selection | [GD](../src/gradient_descent.py), [line search](../src/line_search.py), [step sizes](../src/step_sizes.py) | [Quadratics](../examples/quadratics.py), MNIST logistic regression |
-| Subgradients and averaging | [Subgradient descent](../src/subgradient.py) | [SVM](../examples/svm.py), MNIST hinge loss |
+| Gradient descent and step selection | [GD](../src/gradient_descent.py), [line search](../src/line_search.py), [step sizes](../src/step_sizes.py) | [Quadratics](../examples/quadratics.py), MNIST logistic regression |
+| Subgradients and averaging | [Hinge-loss SVM example](../examples/svm.py) | 2D and MNIST classification |
 | Convex and nonconvex constraints | [Projected GD](../src/projected_gradient.py), [projections](../src/projections.py) | [Constraints](../examples/constrained_optimization.py), MNIST ball constraint |
 | Newton and momentum | [Newton](../src/newton.py), [momentum](../src/momentum.py) | [Rosenbrock](../examples/rosenbrock.py), quadratics, MNIST |
 | Conjugate directions and gradients | [CG](../src/conjugate_gradient.py) | Quadratics, MNIST ridge regression |
@@ -83,7 +83,7 @@ For $`C^2`$ functions on an open convex domain, $`L`$-smoothness is equivalent t
 
 ## Gradient descent and its convergence guarantees
 
-The Euclidean update implemented by `GradientDescent(geometry="l2")` is
+`GradientDescent` uses the Euclidean update
 
 ```math
 x_{k+1}=x_k-\eta g_k.
@@ -151,29 +151,9 @@ The best constant step for the worst-case spectrum in $`[\mu,L]`$ is $`\eta=2/(L
 giving $`(\kappa-1)/(\kappa+1)`$. This quadratic calculation explains the
 slowing effect of poor conditioning and provides a baseline for momentum and CG.
 
-## Descent geometry and step selection
+## Step selection
 
-For any norm $`\|\cdot\|`$, its dual is $`\|g\|_*=\max_{\|u\|\le1}g^\top u`$. A steepest unit direction minimizes $`g^\top u`$ over the unit ball, attaining $`-\|g\|_*`$. The implementation scales this direction by $`\|g\|_*`$:
-
-```math
-g^\top p=-\|g\|_*^2,\qquad \|p\|=\|g\|_*.
-```
-
-| Geometry | Dual norm | Implemented direction $`p`$ |
-| --- | --- | --- |
-| `l2` | $`\ell_2`$ | $`-g`$ |
-| `l1` | $`\ell_\infty`$ | $`-g_j e_j`$, where $`j\in\arg\max_i\lvert g_i\rvert`$ |
-| `linf` | $`\ell_1`$ | $`-\lVert g\rVert_1\mathop{\mathrm{sign}}(g)`$ |
-
-The `l1` choice updates one coordinate, with ties resolved by the first flattened index. The `linf` choice updates every nonzero-gradient coordinate with equal magnitude. These directions are not all normalized to unit length.
-
-If the descent lemma holds in the chosen norm with constant $`L_{\|\cdot\|}`$, then $`x^+=x+\eta p`$ satisfies
-
-```math
-f(x^+)\le f(x)-\eta\left(1-\frac{L_{\|\cdot\|}\eta}{2}\right)\|g\|_*^2.
-```
-
-A Euclidean smoothness constant $`L_2`$ gives safe constants $`L_{\ell_1}=L_2`$ and $`L_{\ell_\infty}=nL_2`$ in dimension $`n`$. Consequently, a Euclidean step bound cannot be reused unchanged for every geometry. The solver nevertheless measures its stopping gradient in the Euclidean norm.
+Gradient descent follows $`p=-g`$, which satisfies $`g^\top p=-\|g\|^2`$. For a nonzero gradient this is a strict descent direction. The solver accepts a fixed step size, a step schedule, or a line search.
 
 ### Armijo backtracking
 
@@ -214,7 +194,7 @@ Positive directional curvature $`p^\top Ap\gt 0`$ is required for a unique line 
 
 ## Subgradient methods, averaging, and Polyak steps
 
-A subgradient $`g\in\partial f(x)`$ of a convex function satisfies $`f(y)\ge f(x)+g^\top(y-x)`$ for all $`y`$. `SubgradientDescent` uses $`x_{k+1}=x_k-\eta_k g_k`$. Its objective values need not decrease at each iteration.
+A subgradient $`g\in\partial f(x)`$ of a convex function satisfies $`f(y)\ge f(x)+g^\top(y-x)`$ for all $`y`$. The [hinge-loss SVM example](../examples/svm.py) uses $`x_{k+1}=x_k-\eta_k g_k`$. Its objective values need not decrease at each iteration.
 
 Suppose a minimizer exists, $`\|x_0-x^\star\|\le R`$, and the chosen subgradients satisfy $`\|g_k\|\le G`$ along the iterates. Expanding the squared distance gives
 

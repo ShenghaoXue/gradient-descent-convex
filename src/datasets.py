@@ -158,7 +158,7 @@ def vectorize_images(images):
 
 
 def feature_image(vector):
-    """Invert column-major feature order for a weight or coordinate-count image."""
+    """Restore a vector of pixel weights to its original image layout."""
     vector = np.asarray(vector)
     if vector.shape != (784,):
         raise ValueError("Expected one 784-element feature vector")

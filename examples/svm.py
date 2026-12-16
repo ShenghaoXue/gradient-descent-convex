@@ -1,9 +1,41 @@
 """Two-dimensional hinge SVM; optionally supply a CSV with x1,x2,label columns."""
 import argparse
 import json
+from dataclasses import dataclass
 from pathlib import Path
 import numpy as np
-from gradient_descent_convex import HingeSVM, SubgradientDescent, classification_error
+from gradient_descent_convex import HingeSVM, classification_error
+from gradient_descent_convex.validation import (
+    NonFiniteError, Run, configuration, initial_point, norm, step_value,
+)
+
+
+@dataclass
+class SubgradientDescent:
+    """Fit the hinge-loss SVM in this example and the MNIST notebook."""
+    step_size: object = 1e-4
+    max_iter: int = 1000
+    tol: float = 0.
+    store_iterates: bool = True
+    record_every: int = 1
+    average: bool = False
+
+    def minimize(self, objective: HingeSVM, x0):
+        configuration(self)
+        run = Run(self, objective.fun, objective.subgrad, initial_point(x0))
+        try:
+            run.initialize()
+            run.record()
+            while norm(run.g) > self.tol and run.nit < self.max_iter:
+                alpha = step_value(self.step_size, run.nit, run.x, run.value, run.g)
+                w = run.x - alpha * run.g
+                run.accept(w, run.f(w), run.gradient(w), alpha)
+                run.record()
+            if norm(run.g) <= self.tol:
+                return run.finish("stationary", "Selected subgradient norm reached tolerance.")
+            return run.finish("max_iter", "Maximum update budget reached. Hinge loss can increase between updates.")
+        except (NonFiniteError, OverflowError) as exc:
+            return run.finish("nonfinite", str(exc))
 
 
 def run(data=None):
@@ -20,8 +52,7 @@ def run(data=None):
         y = np.r_[np.ones(100), -np.ones(100)]
         source = "generated Gaussian fixture; seed=123 (not the reference CSV data)"
     objective = HingeSVM(X, y, penalty=1., reduction="sum")
-    result = SubgradientDescent(step_size=1e-4, max_iter=1000, store_iterates=True).minimize(
-        objective.fun, objective.subgrad, [-1., 1.])
+    result = SubgradientDescent().minimize(objective, [-1., 1.])
     errors = np.array([classification_error(X, y, w) for w in result.iterates])
     norms = np.linalg.norm(result.iterates, axis=1)
     margins = np.divide(2., norms, out=np.full_like(norms, np.inf), where=norms > 0)
