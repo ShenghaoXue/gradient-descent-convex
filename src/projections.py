@@ -1,86 +1,43 @@
-"""Euclidean/Frobenius projections; sphere, sparse and low-rank sets are nonconvex."""
 import numpy as np
-
-
-def _array(x):
-    x = np.asarray(x, dtype=float)
-    if x.size == 0 or not np.all(np.isfinite(x)):
-        raise ValueError("projection input must be nonempty and finite")
-    return x
-
-
-def _radius(radius):
-    if not np.isfinite(radius) or radius < 0:
-        raise ValueError("radius must be finite and nonnegative")
-
+from .validation import array, integer, positive, require
 
 def project_box(x, lower=0.0, upper=1.0):
-    """Projection onto elementwise closed bounds (infinite bounds allowed)."""
-    x = _array(x)
-    lower, upper = np.broadcast_arrays(lower, upper, x)[:2]
-    if np.any(np.isnan(lower)) or np.any(np.isnan(upper)) or np.any(lower > upper):
-        raise ValueError("box bounds must be ordered and not NaN")
-    if np.any(np.isposinf(lower)) or np.any(np.isneginf(upper)):
-        raise ValueError("box must contain finite points")
+    lower, upper, x = np.broadcast_arrays(lower, upper, array(x, "x"))
+    require(np.all((lower <= upper) & (lower < np.inf) & (upper > -np.inf)), "invalid box bounds")
     return np.clip(x, lower, upper)
 
-
-def project_ball(x, radius=1.0):
-    """Projection onto the origin-centered Euclidean/Frobenius ball."""
-    x = _array(x)
-    _radius(radius)
-    scale = np.max(np.abs(x))
-    if scale == 0:
-        return x.copy()
-    scaled = x / scale
-    scaled_norm = np.linalg.norm(scaled.ravel())
-    # Compare without squaring huge entries or forming an overflowing norm.
-    return x.copy() if scale <= radius / scaled_norm else (scaled / scaled_norm) * radius
-
-
 def project_coordinate_halfspace(x, index=0, bound=0.0, side="lower"):
-    """Project onto x[index] >= bound, or <= bound when side='upper'."""
-    result = _array(x).copy()
-    if not np.isfinite(bound) or side not in ("lower", "upper"):
-        raise ValueError("require a finite bound and side 'lower' or 'upper'")
-    result[index] = np.maximum(result[index], bound) if side == "lower" else np.minimum(result[index], bound)
+    result = array(x, "x").copy()
+    require(np.isfinite(bound) and side in ("lower", "upper"), "invalid halfspace bound or side")
+    result[index] = (np.maximum if side == "lower" else np.minimum)(result[index], bound)
     return result
 
-
-def project_sphere(x, radius=1.0):
-    """Nonconvex sphere projection; at zero choose the first flattened axis."""
-    x = _array(x)
-    _radius(radius)
+def _radial(x, radius, *, sphere):
+    x = array(x, "x")
+    positive(radius, "radius", allow_zero=True)
     scale = np.max(np.abs(x))
     if scale == 0:
         result = np.zeros_like(x)
-        result.flat[0] = radius
+        result.flat[0] = radius if sphere else 0
         return result
-    scaled = x / scale
-    return (scaled / np.linalg.norm(scaled.ravel())) * radius
+    scaled = x / scale  # Keep the norm finite even for huge coordinates.
+    norm = np.linalg.norm(scaled)
+    return x.copy() if not sphere and scale <= radius / norm else (scaled / norm) * radius
 
+def project_ball(x, radius=1.0):
+    return _radial(x, radius, sphere=False)
+
+def project_sphere(x, radius=1.0):
+    return _radial(x, radius, sphere=True)
 
 def project_sparse(x, k):
-    """Keep k largest absolute entries; ties favor the first flattened index."""
-    x = _array(x)
-    if isinstance(k, bool) or not isinstance(k, (int, np.integer)) or not 0 <= k <= x.size:
-        raise ValueError("k must be an integer between zero and input size")
-    indices = np.argsort(-np.abs(x.ravel()), kind="stable")[:k]
-    result = np.zeros_like(x)
-    result.flat[indices] = x.ravel()[indices]
-    return result
-
+    x = array(x, "x").copy()
+    require(integer(k) and 0 <= k <= x.size, "k must be an integer between zero and input size")
+    x.flat[np.argsort(-np.abs(x.ravel()), kind="stable")[k:]] = 0
+    return x
 
 def project_low_rank(x, rank):
-    """Truncated-SVD projection onto rank <= rank in Frobenius distance.
-
-    Repeated singular values at the cutoff can have nonunique best projections;
-    the basis returned by NumPy's SVD chooses one of them.
-    """
-    x = _array(x)
-    if x.ndim != 2:
-        raise ValueError("low-rank projection requires a matrix")
-    if isinstance(rank, bool) or not isinstance(rank, (int, np.integer)) or not 0 <= rank <= min(x.shape):
-        raise ValueError("rank must be an integer in [0, min(shape)]")
-    u, s, vh = np.linalg.svd(x, full_matrices=False)
-    return (u[:, :rank] * s[:rank]) @ vh[:rank]
+    x = array(x, "x")
+    require(x.ndim == 2 and integer(rank) and 0 <= rank <= min(x.shape), "invalid matrix or rank")
+    U, s, Vt = np.linalg.svd(x, full_matrices=False)
+    return (U[:, :rank] * s[:rank]) @ Vt[:rank]

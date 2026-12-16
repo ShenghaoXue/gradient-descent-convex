@@ -89,6 +89,12 @@ For $`C^2`$ functions on an open convex domain, $`L`$-smoothness is equivalent t
 x_{k+1}=x_k-\eta g_k.
 ```
 
+In [`gradient_step`](../src/gradient_descent.py), `grad` is $`\nabla f(x_k)`$ and
+`alpha` is $`\eta`$. The expression `x - alpha * grad` is also the point that
+projected GD passes to the projection. The [shared iteration loop](../src/_run.py)
+handles step selection, stopping tests and history. Only a line search needs
+the corresponding descent direction $`p_k=-g_k`$ for this update.
+
 Equivalently, it minimizes the quadratic surrogate $`f(x_k)+g_k^\top s+\|s\|^2/(2\eta)`$ over $`s`$. Its isotropic curvature $`I/\eta`$ approximates the Hessian; the descent lemma makes this surrogate an upper bound when $`\eta\le1/L`$.
 
 Substitution into the descent lemma yields

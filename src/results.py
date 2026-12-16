@@ -1,7 +1,5 @@
-"""Small, explicit result objects; histories contain scalar diagnostics only."""
 from dataclasses import dataclass, field
 import numpy as np
-
 
 @dataclass(frozen=True)
 class IterationRecord:
@@ -12,7 +10,6 @@ class IterationRecord:
     elapsed_time: float
     residual_norm: float | None = None
     projected_grad_norm: float | None = None
-
 
 @dataclass
 class OptimizeResult:
