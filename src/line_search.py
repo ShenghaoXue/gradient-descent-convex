@@ -1,4 +1,4 @@
-"""Armijo backtracking for gradient descent and damped Newton."""
+"""Armijo backtracking for gradient descent."""
 import numpy as np
 
 
@@ -11,7 +11,7 @@ def armijo_backtracking(fun, x, p, g, *, f0=None, initial_step=1.0,
     """Return a positive step satisfying Armijo, or raise LineSearchError.
 
     At the point ``x``, ``g`` is the gradient and ``p`` is the search direction.
-    Gradient descent uses ``p = -g``. Newton solves ``H @ p = -g``.
+    Gradient descent uses ``p = -g``.
 
     Each call resets the initial trial step. ``max_backtracks`` counts reductions,
     so at most ``max_backtracks + 1`` trial objective evaluations are made.

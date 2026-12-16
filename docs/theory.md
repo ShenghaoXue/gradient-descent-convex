@@ -272,7 +272,7 @@ stationarity equation of the local quadratic model:
 \begin{aligned}
 q_k(p)&=f(x_k)+g(x_k)^Tp+\frac12p^TH(x_k)p,\\
 H(x_k)p_k&=-g(x_k),\\
-x_{k+1}&=x_k+\alpha_kp_k.
+x_{k+1}&=x_k+p_k.
 \end{aligned}
 ```
 
@@ -281,7 +281,7 @@ $`g(x_k)^Tp_k=-g(x_k)^TH(x_k)^{-1}g(x_k)\lt 0`$ away from stationarity.
 An invertible indefinite Hessian still defines a Newton direction, but the model
 need not have a minimum. [`Newton`](../src/newton.py) solves the linear system
 without forming an inverse; a dense factorization generally costs $`O(n^3)`$.
-For an SPD quadratic, one full Newton step solves $`Ax=b`$ exactly in exact arithmetic.
+For an SPD quadratic, one full Newton step solves $`Ax=b`$ in exact arithmetic.
 
 ### A quantitative local theorem
 
@@ -295,7 +295,7 @@ $`\overline B(x^\star,r)`$, and, for all $`x,y`$ in that ball,
 \|H(x)-H(y)\|_{\mathrm{op}}\le M\|x-y\|_2.
 ```
 
-If $`\|x_0-x^\star\|_2\lt r`$, **full Newton steps** ($`\alpha_k=1`$) remain in the ball,
+If $`\|x_0-x^\star\|_2\lt r`$, the full Newton iterates remain in the ball,
 are well-defined, converge to $`x^\star`$, and satisfy
 
 ```math
@@ -329,25 +329,12 @@ or indefinite Hessian gives a maximum or saddle. For example, full Newton reache
 the maximum of $`f(x)=-x^2/2`$ in one step. Replacing $`f`$ by $`-f`$ leaves its Newton
 iteration unchanged. Local quadratic convergence alone is no global-optimality guarantee.
 
-### Damping and failure examples
+### Limits of full Newton
 
-Fixed damping $`0\lt \alpha\lt 1`$ generally gives
-$`e_{k+1}=(1-\alpha)e_k+O(\|e_k\|_2^2)`$, so the local rate is linear.
-Near a strict local minimum with positive definite Hessian and locally Lipschitz
-Hessian, Armijo backtracking eventually accepts unit steps when it starts each
-search at 1 and uses $`0\lt c\lt 1/2`$. It then recovers quadratic convergence.
-Taylor expansion explains this: $`f(x+p)=f(x)+\tfrac12g(x)^Tp+O(\|p\|_2^3)`$,
-where $`g(x)^Tp`$ is negative and comparable to $`-\|p\|_2^2`$.
-See [Boyd and Vandenberghe, §9.5.3](https://web.stanford.edu/~boyd/cvxbook/bv_cvxbook.pdf).
-
-The implementation's Armijo defaults (`initial_step=1`, `c=1e-4`) meet these
-parameter conditions; arbitrary user settings need not. Local acceptance does
-not establish arrival in this neighborhood from every starting point. Full
-Newton may increase the objective; Armijo mode rejects non-descent directions.
-Singular solves fail explicitly, with no hidden Hessian shift or fallback.
-The regularization in the MNIST Newton example belongs to its stated objective.
-
-Three examples show why the assumptions matter:
+A full step can increase the objective or leave its domain. If the Hessian
+solve fails, `Newton` returns `singular_hessian` and keeps the last accepted
+point. The solver never shifts the Hessian. In the [MNIST example](../examples/mnist_optimization.ipynb),
+the quadratic penalty is part of the loss for both GD and Newton.
 
 - **Cycling:** for $`f(x)=x^4/4-x^2+2x+1`$, full Newton sends $`0\mapsto1\mapsto0`$.
 - **Domain escape:** for $`f(x)=x-\log x`$ on $`x\gt 0`$, the update is $`2x-x^2`$;

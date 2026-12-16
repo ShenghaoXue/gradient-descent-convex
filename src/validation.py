@@ -143,12 +143,11 @@ class Run:
             average_x=None if self.total is None else (self.total/self.nit if self.nit else self.x.copy()))
 
 
-def select_step(solver, run, *, direction=None):
-    """Use the negative gradient for GD line searches or a supplied Newton direction."""
+def select_step(solver, run):
+    """Choose the step size for gradient descent."""
     if solver.line_search is None:
         return step_value(solver.step_size, run.nit, run.x, run.value, run.grad)
-    if direction is None:
-        direction = -run.grad
+    direction = -run.grad
     if solver.line_search == 'armijo':
         return armijo_backtracking(run.trial_f, run.x, direction, run.grad,
                                    f0=run.value, **solver.line_search_options)

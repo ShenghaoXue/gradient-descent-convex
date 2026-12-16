@@ -49,7 +49,7 @@ environment lock; see [requirements and recorded environments](docs/reproducibil
 
 The notebook first calls the five example modules' reusable `run()` and
 `plot(experiment)` functions. It then compares optimizers on MNIST logistic
-regression, including GD and damped Newton on the regularized objective.
+regression, including GD and full Newton on the regularized objective.
 It also covers ball constraints, ridge least squares with linear CG, and
 hinge-loss SVM. Both SVM experiments use the subgradient solver defined in
 [`examples/svm.py`](examples/svm.py).
@@ -94,8 +94,10 @@ Each script accepts `--plot output.png`. Ellipse and SVM also accept
 a `report`; `plot(experiment)` returns a Matplotlib figure without rerunning the
 solver. Ellipse and SVM additionally expose `run(data=...)`.
 
-Smooth solvers use `minimize(fun, grad, x0)`; Newton additionally takes `hess=`,
-and projected GD takes `project=`. Linear CG uses `solve(A, b, x0=None)`.
+Smooth solvers use `minimize(fun, grad, x0)`. For full Newton, call
+`Newton().minimize(fun, grad, x0, hess=hess)`. Every update takes the entire
+Newton step. Gradient descent supports Armijo backtracking.
+Projected GD takes `project=`. Linear CG uses `solve(A, b, x0=None)`.
 Read each result's `status` and `message`: exhausting an update budget does not
 establish convergence. The [theory](docs/theory.md) distinguishes stationarity,
 local convergence, and global guarantees for each method.

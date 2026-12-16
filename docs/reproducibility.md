@@ -75,12 +75,13 @@ Prefix the command with `MNIST_PROFILE=full` for full budgets. The default is
 `quick`; both profiles use 500 examples per digit per split. Budgets are maximum
 accepted updates, so a stopping criterion may end a run earlier.
 
-| Profile | Baseline | Comparison | Smooth | Newton | Projected | CG | SVM | Record every |
+| Profile | Baseline | Comparison | Smooth | Full Newton | Projected | CG | SVM | Record every |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | quick | 200 | 200 | 150 | 8 | 200 | 100 | 500 | 5 |
 | full | 100,000 | 10,000 | 2,000 | 25 | 3,000 | 300 | 5,000 | 100 |
 
-The five small examples have fixed settings. MNIST extensions use logistic regularization 0.01, ball radius 1, and ridge regularization 0.1.
+The five small examples have fixed settings. [Rosenbrock](../examples/rosenbrock.py)
+compares full Newton with fixed-step GD and Armijo GD. MNIST extensions use logistic regularization 0.01, ball radius 1, and ridge regularization 0.1.
 Regularized logistic, constrained logistic, ridge, and hinge SVM are distinct
 objectives; compare losses only for matching problems. Unregularized logistic
 regression on separable data may lack a finite minimizer.
@@ -90,6 +91,11 @@ regression on separable data may lack a finite minimizer.
 Smooth methods use `minimize(fun, grad, x0)`, with `hess=` for Newton and
 `project=` for projected GD. Linear CG uses `solve(A, b, x0=None)`. Callable
 matrix products also require `dimension=`. Reusing a solver starts a fresh run.
+
+`Newton` takes its configuration by keyword, for example `Newton(max_iter=8, tol=1e-7)`.
+Each update solves one Hessian system and records `step_size=1.0`. The initial
+record has `step_size=0.0`. An uninterrupted run of `k` updates uses `k` Hessian
+evaluations and `k + 1` evaluations each of the objective and gradient.
 
 The 2D and MNIST hinge-loss experiments share the subgradient solver in
 [`examples/svm.py`](../examples/svm.py). Its `minimize(objective, x0)` method

@@ -24,8 +24,6 @@ def run():
     x0 = np.array([-1.2, 1.])
     runs = {
         "Full Newton": Newton(**common).minimize(fun, grad, x0, hess=hess),
-        "Fixed-damped Newton (0.5)": Newton(step_size=.5, **common).minimize(fun, grad, x0, hess=hess),
-        "Armijo Newton": Newton(line_search="armijo", **common).minimize(fun, grad, x0, hess=hess),
         "Fixed GD (0.001)": GradientDescent(step_size=.001, **common).minimize(fun, grad, x0),
         "Armijo GD": GradientDescent(line_search="armijo", line_search_options={"initial_step": 1., "shrink": .5, "c": .2}, **common).minimize(fun, grad, x0),
     }

@@ -32,6 +32,8 @@ def run():
             "Nesterov": Nesterov(step_size=1/n, momentum=q, **common).minimize(objective.fun, objective.grad, np.zeros(n)),
             "Newton": Newton(max_iter=5, tol=1e-10, store_iterates=True).minimize(objective.fun, objective.grad, np.zeros(n), hess=objective.hess),
         }
+        assert runs["Newton"].nit == 1
+        np.testing.assert_allclose(runs["Newton"].x, optimum, atol=1e-12)
         for variant in ("v0", "v1"):
             runs["CG "+variant] = ConjugateGradient(variant=variant, max_iter=n, tol=1e-10, rtol=0, store_iterates=True).solve(A, b)
             np.testing.assert_allclose(runs["CG "+variant].x, optimum, atol=1e-9)
