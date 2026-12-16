@@ -1,4 +1,4 @@
-"""Projected gradient descent (Lectures 17–18, §2 and Lecture 27, §§5–7)."""
+"""Projected gradient descent for convex and nonconvex feasible sets."""
 from collections.abc import Callable
 from dataclasses import dataclass
 import numpy as np

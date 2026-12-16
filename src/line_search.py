@@ -1,4 +1,4 @@
-"""Armijo backtracking along a descent direction (Lecture 13, §§2–4)."""
+"""Armijo backtracking along a descent direction."""
 import numpy as np
 
 
@@ -19,8 +19,9 @@ def armijo_backtracking(fun, x, p, g, *, f0=None, mu0=None, beta=None, gamma=Non
                         initial_step=None, shrink=None, c=None):
     """Find mu with f(x + mu*p) <= f(x) + gamma*mu*(g.T @ p).
 
-    Each search starts at mu0=1 and multiplies mu by beta=0.8 on rejection.
-    The default gamma=0.5 gives the sufficient decrease in Lecture 13.
+    By default, each search starts at mu0=1 and multiplies mu by beta=0.8
+    on rejection. With gamma=0.5, the objective must decrease by at least
+    half the amount predicted by the linear approximation.
     The older names initial_step, shrink and c are aliases for mu0, beta and
     gamma. The gradient g and optional value f0 are evaluated at x.
 

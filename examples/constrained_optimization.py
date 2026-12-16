@@ -20,7 +20,7 @@ def run():
     expected = np.minimum(1., 4 - 3.5 * (1 - mu)**iterations)
     np.testing.assert_allclose(result.iterates, np.column_stack((expected, expected)), atol=1e-13)
     runs = {"Convex box": result}
-    target = np.array([1., 2., -3., 4.])  # Lecture 27, §5.2
+    target = np.array([1., 2., -3., 4.])
     square_fun = lambda x: .5 * np.sum((x-target)**2)
     square_grad = lambda x: x-target
     projections = {

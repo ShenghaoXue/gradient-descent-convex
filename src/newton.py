@@ -15,7 +15,7 @@ class Newton:
     def minimize(self, fun, grad, x0, *, hess):
         """Solve H_t p_t = -grad_t and set x_next = x_t + p_t.
 
-        Lectures 21–22, §6 use H_t = ∇²f(x_t) and grad_t = ∇f(x_t).
+        Evaluate both H_t = ∇²f(x_t) and grad_t = ∇f(x_t) at the current point.
         A singular Hessian stops the run. The objective may increase.
         """
         configuration(self)

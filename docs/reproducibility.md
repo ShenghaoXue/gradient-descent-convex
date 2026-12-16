@@ -97,12 +97,12 @@ Each update solves one Hessian system and records `step_size=1.0`. The initial
 record has `step_size=0.0`. An uninterrupted run of `T` updates uses `T` Hessian
 evaluations and `T + 1` evaluations each of the objective and gradient.
 
-GD accepts `line_search_options=dict(mu0=1, beta=0.8, gamma=0.5)` for the
-Lecture 13 defaults. To reproduce the previous defaults, use
+Armijo GD defaults to `mu0=1`, `beta=0.8` and `gamma=0.5`. To reproduce
+the previous defaults, set `line_search_options` to
 `dict(mu0=1, beta=0.5, gamma=1e-4, max_backtracks=50)`. The current budget
 allows 170 reductions so a factor of 0.8 can reach the `1e-16` step floor.
-The HW5 Rosenbrock GD example uses `beta=0.5` and `gamma=0.2`. The MNIST
-comparison uses `mu0=0.1` with the lecture values for `beta` and `gamma`.
+The Rosenbrock example uses `beta=0.5` and `gamma=0.2`. The MNIST
+comparison uses `mu0=0.1` with the default `beta` and `gamma`.
 The historical benchmark keys `initial_step`, `shrink` and `c` remain aliases
 for `mu0`, `beta` and `gamma`, respectively.
 
@@ -134,9 +134,9 @@ Solver timing includes diagnostics, excluding data loading and final reporting.
 ## Recorded validation
 
 Run `python -m unittest discover -s tests -v` from the repository root.
-The [lecture checks](../tests/test_lecture_updates.py) exercise the worked
-Armijo, Newton, momentum, CG and projection examples, including stopping at
-a constrained boundary with a nonzero gradient.
+The [optimizer tests](../tests/test_optimizer_updates.py) cover Armijo
+backtracking, Newton steps, momentum, CG and projections. They also check
+that projected GD stops at a constrained boundary with a nonzero gradient.
 
 Both notebook profiles ran with cached IDX archives after the notation
 update. Each executed 18 code cells and generated 12 figures. Full Newton

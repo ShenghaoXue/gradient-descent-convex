@@ -1,19 +1,18 @@
 # Optimization theory
 
-This guide connects the algorithms to the numbered DSC 123A / MATH 173A lecture
-handouts. The implementation uses zero-based update counts. The following
-notation applies throughout.
+The solvers count updates from zero. The table maps each symbol in the
+update rules to its name in the implementation.
 
-| Handout | Code | Meaning |
+| Symbol | Code | Meaning |
 | --- | --- | --- |
 | $`x^{(t)}, x^{(t+1)}`$ | `x_t`, `x_next` | Current and next iterates |
 | $`\nabla f(x^{(t)}), \nabla^2 f(x^{(t)})`$ | `grad_t`, `H_t` | Gradient and Hessian |
 | $`\mu^{(t)}`$ | `mu_t` | Step size for GD, projected GD or momentum. GD also supports a line search. |
-| $`\beta,\gamma`$ | `beta`, `gamma` | Armijo reduction factor and sufficient-decrease constant (Lecture 13) |
-| $`\Pi_\Omega`$ | `project` | A closest point in the feasible set (Lectures 17–18) |
-| $`p_t`$ | `p_t` | Full Newton displacement solving $`H_t p_t=-\nabla f(x^{(t)})`$ (Lectures 21–22) |
-| $`\beta`$ | `beta` | Momentum coefficient supplied by `momentum` (Lectures 23–24) |
-| $`r_t,P_t,AP_t,\alpha_t,\beta_{t+1}`$ | `r_t`, `P_t`, `AP_t`, `alpha_t`, `beta_next` | CG residual, direction, product, exact step and direction coefficient (Lecture 25) |
+| $`\beta,\gamma`$ | `beta`, `gamma` | Armijo reduction factor and sufficient-decrease constant |
+| $`\Pi_\Omega`$ | `project` | A closest point in the feasible set |
+| $`p_t`$ | `p_t` | Full Newton displacement solving $`H_t p_t=-\nabla f(x^{(t)})`$ |
+| $`\beta`$ | `beta` | Momentum coefficient supplied by `momentum` |
+| $`r_t,P_t,AP_t,\alpha_t,\beta_{t+1}`$ | `r_t`, `P_t`, `AP_t`, `alpha_t`, `beta_next` | CG residual, direction, product, exact step and direction coefficient |
 
 Write $`H_t=\nabla^2 f(x^{(t)})`$ and
 $`f^\star=f(x^\star)`$ when a minimizer exists. Norms are Euclidean for
@@ -37,12 +36,13 @@ criteria, and recorded numerical evidence.
 
 ## Convexity, optimality, and smoothness
 
-Let $`R`$ bound $`\|x^{(0)}-x^\star\|`$. The lectures use $`L`$ for the
-Lipschitz constant of the objective in Lecture 10 and of its gradient in
-Lecture 12. Each bound below specifies which applies. Lectures 26–27 use
-$`c`$ for strong convexity or the PL inequality. A convex feasible set
-$`\Omega`$ contains every convex combination of its points. Intersections
-of convex sets are convex.
+Let $`R`$ bound $`\|x^{(0)}-x^\star\|`$. The Lipschitz constant $`L`$
+applies to the objective for Lipschitz functions, the gradient for smooth
+functions and the Hessian in the local analysis of Newton's method.
+We use $`c`$ for the strong convexity or Polyak–Łojasiewicz (PL) constant.
+
+A convex feasible set $`\Omega`$ contains every convex combination of its
+points. Intersections of convex sets are convex.
 
 For a scalar function, the gradient collects first partial derivatives and the Hessian collects second partial derivatives. For $`C^2`$ maps $`F:\mathbb R^n\to\mathbb R^m`$ and $`h:\mathbb R^m\to\mathbb R`$, with Jacobian $`(J_F)_{ij}=\partial F_i/\partial x_j`$, the chain rules are
 
@@ -100,7 +100,7 @@ For $`C^2`$ functions on an open convex domain, $`L`$-smoothness is equivalent t
 
 ## Gradient descent and its convergence guarantees
 
-`GradientDescent` uses the Euclidean update from Lecture 7
+`GradientDescent` uses the Euclidean update
 
 ```math
 x^{(t+1)}=x^{(t)}-\mu^{(t)}\nabla f(x^{(t)}).
@@ -172,8 +172,9 @@ slowing effect of poor conditioning and provides a baseline for momentum and CG.
 
 ### Armijo backtracking
 
-Lecture 13 starts each search with $`\mu=1`$. For a descent direction
-$`p`$ at $`x`$ and $`0\lt\gamma\lt1`$, accept the first trial satisfying
+Each search starts at $`\mu=\mu_0`$, with $`\mu_0=1`$ by default.
+For a descent direction $`p`$ at $`x`$ and $`0\lt\gamma\lt1`$, accept the
+first trial satisfying
 
 ```math
 f(x+\mu p)\le f(x)+\gamma\mu\nabla f(x)^\top p.
@@ -184,12 +185,11 @@ and try the same direction again. For GD, $`p=-\nabla f(x)`$, so the
 right-hand side is $`f(x)-\gamma\mu\|\nabla f(x)\|^2`$.
 After acceptance GD uses $`\mu^{(t)}=\mu`$.
 
-The defaults `mu0=1`, `beta=0.8` and `gamma=0.5` reproduce Lecture 13, §4.
-For $`f(x)=(x_1-1)^4+(x_1+x_2-1)^2`$ at the origin, the test becomes
+For example, consider $`f(x)=(x_1-1)^4+(x_1+x_2-1)^2`$ at the origin.
+With the defaults `mu0=1`, `beta=0.8` and `gamma=0.5`, the test becomes
 $`(6\mu-1)^4+(8\mu-1)^2\le 2-20\mu`$. The first accepted step is
 $`0.8^{11}`$, giving $`x^{(1)}=0.8^{11}(6,2)`$.
-The homework comparisons can choose different values through
-`line_search_options`.
+Use `line_search_options` to override these defaults.
 
 Differentiability and strict descent guarantee acceptance for sufficiently
 small positive steps. For GD on an $`L`$-smooth objective, the descent
@@ -204,7 +204,8 @@ starting at $`\mu_0`$ with no numerical limits therefore returns
 For a lower bound $`f_{\inf}`$, summing the decrease gives
 $`\min_{0\le s\lt t}\|\nabla f(x^{(s)})\|^2\le(f(x^{(0)})-f_{\inf})/(\gamma\underline{\mu}t)`$.
 For convex, $`L`$-smooth $`f`$ with a minimizer, $`\gamma=1/2`$ and $`\mu_0=1`$,
-Lecture 13, Theorem 5.1 gives
+the accepted steps satisfy $`\mu^{(t)}\ge\min\{1,\beta/L\}`$. Summing the
+squared-distance bound over these steps gives
 
 ```math
 f(x^{(t)})-f^\star\le\frac{R^2}{2t\min\{1,\beta/L\}},\qquad t\ge1.
@@ -221,8 +222,8 @@ $`f(y)\ge f(x^{(t)})+g_t^\top(y-x^{(t)})`$ for all $`y`$. The
 [hinge-loss SVM example](../examples/svm.py) uses
 $`w^{(t+1)}=w^{(t)}-\mu^{(t)}g_t`$. Its objective can increase on some updates.
 
-Lecture 10's averaging argument extends to subgradients. Suppose a minimizer
-exists, $`\|x^{(0)}-x^\star\|\le R`$, and $`\|g_t\|\le L`$ along the iterates.
+Suppose a minimizer exists, $`\|x^{(0)}-x^\star\|\le R`$, and
+$`\|g_t\|\le L`$ along the iterates.
 Expanding the squared distance gives
 
 ```math
@@ -267,7 +268,8 @@ the norm of the selected subgradient is at most `tol`.
 
 For a nonempty closed set $`\Omega`$, a Euclidean projection is a closest
 point $`\Pi_\Omega(x)\in\arg\min_{y\in\Omega}\|x-y\|_2`$. If $`\Omega`$ is
-convex, the projection is unique. For any $`x\in\Omega`$, Lectures 17–18 give
+convex, the projection is unique. For any $`x\in\Omega`$ and any point $`y`$,
+the projection satisfies
 
 ```math
 \begin{aligned}
@@ -322,8 +324,8 @@ The following sets can be nonconvex. A closest point need not be unique.
   code selects $`re_1`$.
 - For $`B_{s,n}=\{x\in\mathbb R^n:\|x\|_0\le s\}`$, choose the index set
   $`S`$ of the $`s`$ largest magnitudes. Keep $`x_i`$ for $`i\in S`$ and set
-  other entries to zero. Ties favor earlier indices. Lecture 27's example
-  gives $`\Pi_{B_{2,4}}(1,2,-3,4)=(0,0,-3,4)`$.
+  other entries to zero. Ties favor earlier indices. For example,
+  $`\Pi_{B_{2,4}}(1,2,-3,4)=(0,0,-3,4)`$.
 - For $`L_{r,n,m}=\{X\in\mathbb R^{n\times m}:\mathop{\mathrm{rank}}(X)\le r\}`$
   write $`X=U\Sigma V^\top`$. Keep the $`r`$ largest singular values to form
   $`\widehat\Sigma`$. Then $`U\widehat\Sigma V^\top`$ minimizes Frobenius
@@ -348,7 +350,7 @@ or convergence to a minimum.
 
 ## Newton's method and local quadratic convergence
 
-Lectures 21–22 approximate $`f`$ by its second-order Taylor model at $`x^{(t)}`$.
+Newton's method approximates $`f`$ by its second-order Taylor model at $`x^{(t)}`$.
 Set $`g(x)=\nabla f(x)`$ and $`H(x)=\nabla^2 f(x)`$. Writing $`p=z-x^{(t)}`$,
 the model and update are
 
@@ -361,8 +363,8 @@ x^{(t+1)}&=x^{(t)}+p_t
 \end{aligned}
 ```
 
-Lecture 21 uses $`g_t(z)`$ for the local quadratic model. The direction
-$`p_t`$ solves its stationarity equation. If $`H_t\succ0`$, the direction
+The direction $`p_t`$ solves the stationarity equation for the local
+quadratic model $`g_t(z)`$. If $`H_t\succ0`$, the direction
 minimizes the model and $`\nabla f(x^{(t)})^\top p_t=-p_t^\top H_t p_t\lt0`$
 away from stationarity. An invertible indefinite Hessian can give a
 non-descent direction. [`Newton`](../src/newton.py) solves the linear system
@@ -430,10 +432,9 @@ the quadratic penalty is part of the loss for both GD and Newton.
 
 ## Momentum and acceleration
 
-Lectures 23–24 start at $`t=1`$ with $`x^{(0)}=x^{(1)}`$.
-[`HeavyBall` and `Nesterov`](../src/momentum.py) use the equivalent indexing
-from course notes §14. They set $`x^{(-1)}=x^{(0)}`$ and start the first
-update at $`t=0`$. This keeps history and step schedules aligned across solvers.
+[`HeavyBall` and `Nesterov`](../src/momentum.py) set $`x^{(-1)}=x^{(0)}`$
+so the first update has zero momentum. Starting at $`t=0`$ keeps history
+and step schedules aligned across solvers.
 
 ```math
 \begin{aligned}
@@ -452,7 +453,8 @@ uses $`\|\nabla f(x^{(t)})\|`$ for both.
 
 For $`f(x)=\tfrac12 x^\top Ax-b^\top x`$, $`A=A^\top\succ0`$, write
 $`\kappa=\lambda_{\max}/\lambda_{\min}`$. The
-[quadratic example](../examples/quadratics.py) uses Lecture 23, §4.
+[quadratic example](../examples/quadratics.py) sets the step size and
+momentum using the smallest and largest eigenvalues of $`A`$.
 
 ```math
 \begin{aligned}
@@ -496,7 +498,7 @@ objective values or global minima on nonconvex objectives.
 
 ## Conjugate directions and conjugate gradients
 
-[Lecture 25's two CG versions](../src/conjugate_gradient.py) minimize
+Both [linear CG variants](../src/conjugate_gradient.py) minimize
 
 ```math
 \Phi(x)=\tfrac12x^\top Ax-b^\top x,
@@ -546,12 +548,9 @@ P_{t+1}&=-r_{t+1}+\beta_{t+1}P_t.
 \end{aligned}
 ```
 
-The code computes the next direction at the end of the loop. Lecture 25,
-§3.1 uses the same formula at the start of the following iteration.
-
 **Version 1** uses $`r_t^\top P_{t-1}=0`$ from the preceding exact search.
-Hence $`-r_t^\top P_t=r_t^\top r_t`$. Lecture 25, §3.2 updates the residual
-recursively, saving the product $`Ax^{(t+1)}`$ on ordinary iterations.
+Hence $`-r_t^\top P_t=r_t^\top r_t`$. Updating the residual recursively
+saves the product $`Ax^{(t+1)}`$ on ordinary iterations.
 
 ```math
 \begin{aligned}

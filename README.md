@@ -49,17 +49,17 @@ environment lock; see [requirements and recorded environments](docs/reproducibil
 
 ## Reading the updates
 
-The [notation table](docs/theory.md) maps DSC 123A / MATH 173A symbols to
-the solver variables. At update `t`, `x_t` is the current point, `grad_t` its
+The [notation table](docs/theory.md) maps mathematical symbols to solver
+variables. At update `t`, `x_t` is the current point, `grad_t` its
 gradient and `x_next` the proposed iterate. Configure a fixed step with
 `step_size=mu` and momentum with `momentum=beta`.
 
-For `GradientDescent(line_search="armijo")`, each search starts at `mu0=1`.
-Lecture 13's example uses `beta=0.8` to reduce the step and `gamma=0.5`
-to test sufficient decrease. These are now the defaults. Linear CG uses
-its own exact step `alpha_t` along `P_t`, with residual `r_t = A @ x_t - b`.
+By default, `GradientDescent(line_search="armijo")` starts each search at
+`mu0=1` and multiplies the step by `beta=0.8` until it passes the sufficient
+decrease test with `gamma=0.5`. Linear CG uses its own exact step `alpha_t`
+along `P_t`, with residual `r_t = A @ x_t - b`.
 
-The [lecture checks](tests/test_lecture_updates.py) compare intermediate
+The [optimizer tests](tests/test_optimizer_updates.py) check intermediate
 iterates, step sizes, conjugacy and projections against worked examples.
 They require only the installed package and NumPy.
 

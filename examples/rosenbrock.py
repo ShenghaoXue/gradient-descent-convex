@@ -22,7 +22,7 @@ def run():
     """Compare solvers and return their reports and optimization results."""
     common = dict(max_iter=20000, tol=1e-8)
     x0 = np.array([-1.2, 1.])
-    # HW5 uses these particular parameters in the Lecture 13 Armijo test.
+    # Start each Armijo search at 1 and halve the step after each rejection.
     armijo_gd = dict(mu0=1., beta=.5, gamma=.2)
     runs = {
         "Full Newton": Newton(**common).minimize(fun, grad, x0, hess=hess),

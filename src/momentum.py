@@ -1,8 +1,8 @@
-"""Heavy ball and Nesterov acceleration from Lectures 23–24, sections 2–3.
+"""Heavy ball and Nesterov acceleration.
 
-``step_size`` supplies mu_t and ``momentum`` supplies beta. The first update
-in the handout uses t = 1 with x_0 = x_1. As in the course notes (14.2–14.3),
-we shift indices to x_{-1} = x_0 so histories and schedules start at t = 0.
+``step_size`` supplies mu_t and ``momentum`` supplies beta. Histories and
+schedules start at t = 0 with x_{-1} = x_0, so the first update has no
+momentum contribution.
 """
 from dataclasses import dataclass
 from .validation import configuration, initial_point, Run, norm, NonFiniteError, step_value

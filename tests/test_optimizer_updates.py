@@ -1,4 +1,4 @@
-"""Compare intermediate iterates with the lecture and practice-final calculations."""
+"""Check optimizer updates against analytically computed iterates."""
 import unittest
 
 import numpy as np
@@ -12,9 +12,9 @@ from gradient_descent_convex import (
 )
 
 
-class LectureUpdates(unittest.TestCase):
+class OptimizerUpdates(unittest.TestCase):
     def test_armijo_restarts_at_one(self):
-        # Lecture 13, §4. The next search can accept a larger step than the first.
+        # The next search can accept a larger step than the first.
         def f(x):
             return (x[0] - 1)**4 + (x.sum() - 1)**2
 
@@ -42,7 +42,7 @@ class LectureUpdates(unittest.TestCase):
         self.assertEqual(mu, 1/4)
 
     def test_newton_square_root(self):
-        # Lecture 21, §4. The positive stationary point of x³/3 - 2x is sqrt(2).
+        # The positive stationary point of x³/3 - 2x is sqrt(2).
         result = Newton(max_iter=3, store_iterates=True).minimize(
             lambda x: x[0]**3 / 3 - 2 * x[0], lambda x: x**2 - 2, [1.5],
             hess=lambda x: np.array([[2 * x[0]]]),
@@ -62,8 +62,8 @@ class LectureUpdates(unittest.TestCase):
         assert_allclose(result.x, [3])
 
     def test_momentum_gradient_evaluation_points(self):
-        # Lecture 23 and Practice Final 14. Nesterov takes its second
-        # gradient at y_1 = (5/8, -1/2), heavy ball at x_1 = (3/4, 0).
+        # Nesterov evaluates the second gradient at y_1 = (5/8, -1/2).
+        # Heavy ball evaluates it at x_1 = (3/4, 0).
         f = Quadratic(np.diag([1, 4]), [0, 0])
         options = dict(step_size=1/4, momentum=1/2, max_iter=2, store_iterates=True)
         for method, x2 in [(HeavyBall, [7/16, -1/2]), (Nesterov, [15/32, 0])]:
@@ -86,7 +86,7 @@ class LectureUpdates(unittest.TestCase):
         assert_allclose(result.x, [15/32, 0])
 
     def test_cg_recurrences(self):
-        # Lecture 25 and Practice Final 16. Recover the directions from the steps.
+        # Recover the directions from the steps to check A-conjugacy.
         A, b = np.diag([2, 1, 3]), np.array([2, 1, 2])
         for variant, nmatvec in [("v0", 7), ("v1", 5)]:
             with self.subTest(variant=variant):
@@ -113,14 +113,14 @@ class LectureUpdates(unittest.TestCase):
             self.assertEqual(cg.solve(A, np.zeros(2)).nit, 0)
 
     def test_signed_conjugate_directions(self):
-        # Practice Final 15 with P_0 reversed to force a negative alpha_0.
+        # P_0 points uphill, forcing a negative alpha_0.
         P = [[-1, -1], [1, -2]]
         result = conjugate_directions(np.diag([2, 1]), [1, 0], P, store_iterates=True)
         assert_allclose([h.step_size for h in result.history[1:]], [-1/3, 1/6])
         assert_allclose(result.iterates, [[0, 0], [1/3, 1/3], [1/2, 0]], atol=1e-14)
 
     def test_convex_projections(self):
-        # Lecture 17. Keep feasible points and clip only constrained coordinates.
+        # Keep feasible points and clip only constrained coordinates.
         assert_allclose(project_ball([0, 0.5]), [0, 0.5])
         assert_allclose(project_ball([3, 4]), [3/5, 4/5])
         assert_allclose(project_coordinate_halfspace([-3, -4]), [0, -4])
@@ -128,7 +128,7 @@ class LectureUpdates(unittest.TestCase):
         assert_allclose(project_box([-2, 0.3, 4]), [0, 0.3, 1])
 
     def test_nonconvex_projections(self):
-        # Lecture 27, §§5–7. Keep signed entries or the leading singular component.
+        # Keep signed entries or the leading singular component.
         assert_allclose(project_sphere([0, 0.5]), [0, 1])
         assert_allclose(project_sparse([1, 2, -3, 4], s=2), [0, 0, -3, 4])
         X = [[2, 1, 0], [1, 2, 0]]

@@ -16,7 +16,7 @@ class GradientDescent:
     average: bool = False
 
     def minimize(self, fun, grad, x0):
-        """Use x_next = x_t - mu_t * grad_t (Lectures 7 and 13)."""
+        """Use x_next = x_t - mu_t * grad_t."""
         configuration(self)
         run = Run(self, fun, grad, initial_point(x0))
         try:

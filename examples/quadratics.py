@@ -24,7 +24,7 @@ def run():
         A, b = np.diag(diagonal), np.ones(n)
         objective = Quadratic(A, b)
         x_star = 1 / diagonal
-        # Lecture 23, §4. Here the eigenvalues are exactly the diagonal entries.
+        # The diagonal entries are the eigenvalues in ascending order.
         lambda_min, lambda_max = diagonal[0], diagonal[-1]
         kappa = lambda_max / lambda_min
         q_HB = (np.sqrt(kappa) - 1) / (np.sqrt(kappa) + 1)

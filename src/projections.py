@@ -27,7 +27,7 @@ def project_box(x, lower=0.0, upper=1.0):
 
 
 def project_ball(x, radius=1.0):
-    """Keep x inside the ball, otherwise return radius * x / ||x|| (Lecture 17)."""
+    """Keep x if it lies in the ball. Otherwise return radius * x / ||x||."""
     x = _array(x)
     _radius(radius)
     scale = np.max(np.abs(x))
@@ -44,7 +44,7 @@ def project_ball(x, radius=1.0):
 def project_coordinate_halfspace(x, index=0, bound=0.0, side="lower"):
     """Clip one coordinate to x_i >= bound, or x_i <= bound for side='upper'.
 
-    The default is x_1 >= 0 from Lecture 17. Python indices start at zero.
+    The default constrains the first coordinate (index 0) to be nonnegative.
     For matrices use a flattened index or a single (row, column) pair.
     """
     p = _array(x).copy()
@@ -72,7 +72,7 @@ def project_sphere(x, radius=1.0):
 
 
 def project_sparse(x, s=None, *, k=None):
-    """Project onto B_{s,n} by keeping the s largest magnitudes (Lecture 27, §5).
+    """Project onto B_{s,n} by keeping the s largest magnitudes.
 
     Preserve signs and break ties by the first flattened index. The earlier
     keyword k is an alias for s.
@@ -90,7 +90,7 @@ def project_sparse(x, s=None, *, k=None):
 
 
 def project_low_rank(x, r=None, *, rank=None):
-    """Project X onto L_{r,n,m} in Frobenius distance (Lecture 27, §7).
+    """Project X onto L_{r,n,m} in Frobenius distance.
 
     Truncate X = U Σ Vᵀ to the r largest singular values. For ties, NumPy's
     SVD chooses a basis. The earlier keyword rank is an alias for r.

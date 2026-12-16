@@ -1,4 +1,4 @@
-"""Lecture 25. Minimize Phi(x) = 1/2 x.T A x - b.T x for symmetric positive definite A.
+"""Minimize Phi(x) = 1/2 x.T A x - b.T x for symmetric positive definite A.
 
 The residual r_t = A x_t - b equals the gradient of Phi at x_t. P_t is
 the search direction. A suffix "_next" denotes the index t + 1.

@@ -3,7 +3,7 @@ import numpy as np
 
 
 def fixed_step(R, L, T):
-    """Lecture 10 sets mu = R/(L sqrt(T)) for convex L-Lipschitz functions.
+    """Return mu = R/(L sqrt(T)) for convex L-Lipschitz functions.
 
     R bounds ||x^(0) - x*|| and L bounds (sub)gradient norms. The guarantee
     concerns the average of the T pre-update iterates or their best.
